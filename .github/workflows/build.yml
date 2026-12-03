@@ -16,3 +16,13 @@ jobs:
       - name: Report dependency vulnerabilities
         run: npm audit --audit-level=high
       - run: npm run build
+      - name: Smoke test production preview
+        run: |
+          npx vite preview --host 127.0.0.1 > /tmp/alltradesview-preview.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /tmp/alltradesview-index.html; then break; fi
+            sleep 1
+          done
+          grep -q 'id="root"' /tmp/alltradesview-index.html
+          curl --fail --silent http://127.0.0.1:4173/signin > /dev/null
+          curl --fail --silent http://127.0.0.1:4173/trades > /dev/null
