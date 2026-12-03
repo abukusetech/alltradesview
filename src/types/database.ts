@@ -700,6 +700,18 @@ export type Database = {
       trades: {
         Row: {
           closed_at: string | null
+          account_balance_after: number | null
+          after_chart_url: string | null
+          before_chart_url: string | null
+          duration_hours: number | null
+          emotion_tag: string | null
+          net_pips: number | null
+          outcome: string | null
+          plan_followed: boolean | null
+          planned_rr: number | null
+          realized_r: number | null
+          review_notes: string | null
+          risk_pips: number | null
           commission: number
           created_at: string
           direction: Database["public"]["Enums"]["trade_direction"]
@@ -733,6 +745,18 @@ export type Database = {
         ComputedFields: never
         Insert: {
           closed_at?: string | null
+          account_balance_after?: number | null
+          after_chart_url?: string | null
+          before_chart_url?: string | null
+          duration_hours?: number | null
+          emotion_tag?: string | null
+          net_pips?: number | null
+          outcome?: string | null
+          plan_followed?: boolean | null
+          planned_rr?: number | null
+          realized_r?: number | null
+          review_notes?: string | null
+          risk_pips?: number | null
           commission?: number
           created_at?: string
           direction: Database["public"]["Enums"]["trade_direction"]
@@ -765,6 +789,18 @@ export type Database = {
         }
         Update: {
           closed_at?: string | null
+          account_balance_after?: number | null
+          after_chart_url?: string | null
+          before_chart_url?: string | null
+          duration_hours?: number | null
+          emotion_tag?: string | null
+          net_pips?: number | null
+          outcome?: string | null
+          plan_followed?: boolean | null
+          planned_rr?: number | null
+          realized_r?: number | null
+          review_notes?: string | null
+          risk_pips?: number | null
           commission?: number
           created_at?: string
           direction?: Database["public"]["Enums"]["trade_direction"]

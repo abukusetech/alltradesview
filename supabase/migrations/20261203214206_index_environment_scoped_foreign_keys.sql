@@ -1,0 +1,4 @@
+create index journals_trade_owner_environment_idx on public.journals(trade_id,user_id,environment);
+create index prop_firm_accounts_account_owner_environment_idx on public.prop_firm_accounts(trading_account_id,user_id,trading_account_environment);
+create index trades_account_owner_environment_idx on public.trades(trading_account_id,user_id,environment);
+create index trades_workspace_owner_environment_idx on public.trades(testing_workspace_id,user_id,environment);
