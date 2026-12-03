@@ -359,6 +359,7 @@ function PublicInfoPage({path}:{path:string}){
   'thank-you':{title:'Thank you',intro:'Your request has been received by this page.',body:<p>If you were completing an account action, follow the instructions shown in the account workflow or your email.</p>},
  };
  const page=pages[slug];
+ useEffect(()=>{document.title=page?page.title+' | ALLTRADESVIEW':'Page not found | ALLTRADESVIEW';},[page?.title]);
  if(!page)return <div className="public-info"><PublicInfoHeader/><div className="public-info-content"><div className="eyebrow">404 · PAGE NOT FOUND</div><h1>This page could not be found.</h1><p>The address may be incorrect or the page may have moved.</p><a className="button button-primary" href="/">Return to home</a></div><PublicInfoFooter/></div>;
  return <div className="public-info"><PublicInfoHeader/><main className="public-info-content"><div className="eyebrow">ALLTRADESVIEW</div><h1>{page.title}</h1><p className="public-info-intro">{page.intro}</p><div className="public-info-body">{page.body}</div></main><PublicInfoFooter/></div>;
 }
