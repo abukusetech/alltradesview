@@ -87,3 +87,26 @@ html[data-theme="dark"] .table-empty,html[data-theme="dark"] .empty-state,html[d
 html[data-theme="dark"] .environment-select select{color:#eee8f5}
 html[data-theme="dark"] .modal-backdrop{background:#08060dbb}
 @media(prefers-color-scheme:dark){html[data-theme="system"] body{background:#17131f;color:#eee8f5}html[data-theme="system"] .app-shell,html[data-theme="system"] .main-area{background:#17131f}html[data-theme="system"] .sidebar,html[data-theme="system"] .topbar,html[data-theme="system"] .panel,html[data-theme="system"] .metric-card,html[data-theme="system"] .profile-menu,html[data-theme="system"] .modal{background:#211b2c;color:#eee8f5;border-color:#3a3049}html[data-theme="system"] .page-heading h1,html[data-theme="system"] .panel-header h2,html[data-theme="system"] .metric-card>strong{color:#f2ecfa}}
+
+
+/* Dark appearance refinements for the complete trading workspace */
+html[data-theme="dark"] .workspace-label,html[data-theme="dark"] .nav-group>p,html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .live-status,html[data-theme="dark"] .security-note,html[data-theme="dark"] .profile-copy small,html[data-theme="dark"] .form-hint,html[data-theme="dark"] .muted-copy{color:#b7abc6}
+html[data-theme="dark"] .brand small,html[data-theme="dark"] .table-toolbar,html[data-theme="dark"] .empty-state p,html[data-theme="dark"] .table-empty p{color:#a99db8}
+html[data-theme="dark"] .button-secondary,html[data-theme="dark"] .icon-button,html[data-theme="dark"] .text-button{color:#d8c4ff}
+html[data-theme="dark"] .table-wrap,html[data-theme="dark"] table{background:transparent}
+html[data-theme="dark"] .table-empty,html[data-theme="dark"] .empty-state,html[data-theme="dark"] .coming-panel{background:transparent;color:#d6cce1}
+html[data-theme="dark"] .profile-row{border-color:#3a3049}
+html[data-theme="dark"] .form-grid input::placeholder,html[data-theme="dark"] .form-grid textarea::placeholder{color:#8f829f}
+html[data-theme="dark"] .profile-menu-heading{border-color:#3a3049}
+html[data-theme="dark"] .certificate-list article,html[data-theme="dark"] .goal-list article,html[data-theme="dark"] .strategy-list article{border-color:#3a3049}
+html[data-theme="dark"] .journal-list b,html[data-theme="dark"] .goal-copy b,html[data-theme="dark"] .strategy-list b{color:#eee8f5}
+html[data-theme="dark"] .journal-list p,html[data-theme="dark"] .goal-copy small,html[data-theme="dark"] .strategy-list p{color:#b9afc5}
+html[data-theme="dark"] .status.open{background:#4a3d24;color:#f0d58a}
+html[data-theme="dark"] .status.closed{background:#293b35;color:#a9dfc0}
+html[data-theme="dark"] .direction.long{background:#293b35;color:#a9dfc0}
+html[data-theme="dark"] .direction.short{background:#492d32;color:#f0aaa5}
+html[data-theme="dark"] .error-alert{background:#492d32;color:#ffd0cc}
+html[data-theme="dark"] .danger-zone{border-color:#51343b}
+html[data-theme="dark"] .danger-zone p,html[data-theme="dark"] .danger-copy{color:#d8aaa8}
+html[data-theme="dark"] .danger-copy{background:#3b252b;border-color:#654047}
+html[data-theme="dark"] .certificate-thumbnail img{background:#292235}
