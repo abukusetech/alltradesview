@@ -12,7 +12,7 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Account and testing-workspace creation, environment-scoped trade capture, trade history, edit and delete.
 - Trade journal entries with mindset, confidence, discipline and reflection fields.
 - Private trade screenshot and evidence uploads, signed file access, and cleanup when trades or accounts are deleted.
-- Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
+- Performance metrics, strategy breakdowns, an equity curve and maximum drawdown calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
 - Prop firm account records, rule management, challenge phases and payout tracking with status updates.
 - Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys, with strategy-level performance summaries.
 - Separate backtesting and forward-testing workspace management with independent trade and performance scopes.
