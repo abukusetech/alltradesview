@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm audit fix
       - run: npm run typecheck
       - run: npm run build
       - name: Commit lockfile when generated
@@ -23,6 +24,13 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: add npm lockfile"
-            git push
+            git commit -m "chore: add audited npm lockfile"
+            for attempt in 1 2 3; do
+              git fetch origin "$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+            done
           fi
