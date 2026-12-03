@@ -7,6 +7,7 @@ import { summarizeTrades } from './lib/metrics';
 
 type Environment = 'personal' | 'prop_firm' | 'backtesting' | 'forward_testing';
 type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string; opened_at:string; entry_price:number; exit_price:number|null; volume_lots:number; net_pnl:number|null; r_multiple:number|null; setup_name:string|null; notes:string|null; trading_account_id:string|null; testing_workspace_id:string|null; strategy_id:string|null };
+type TradeAttachment = {id:string;trade_id:string|null;journal_id:string|null;storage_path:string;file_name:string;content_type:string|null};
 type Account = { id:string; name:string; currency:string; initial_balance:number; environment:Environment; broker:string|null };
 type TestingWorkspace = {id:string;name:string;environment:Environment;instrument:string|null;strategy_name:string|null;starting_balance:number;currency:string};
 type JournalEntry = {id:string;title:string;content:string;mood:string|null;confidence_score:number|null;discipline_score:number|null;created_at:string};
@@ -48,6 +49,8 @@ export default function App() {
  const [scopeId,setScopeId] = useState('');
  const [page,setPage] = useState('Overview');
  const [trades,setTrades] = useState<Trade[]>([]);
+ const [tradeAttachments,setTradeAttachments] = useState<TradeAttachment[]>([]);
+ const [viewingAttachments,setViewingAttachments] = useState<Trade|null>(null);
  const [accounts,setAccounts] = useState<Account[]>([]);
  const [workspaces,setWorkspaces] = useState<TestingWorkspace[]>([]);
  const [journals,setJournals] = useState<JournalEntry[]>([]);
@@ -109,6 +112,7 @@ export default function App() {
   setDataLoading(true); setError('');
   Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,trading_account_id,testing_workspace_id,strategy_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trade_attachments').select('id,trade_id,journal_id,storage_path,file_name,content_type').not('trade_id','is',null).order('created_at',{ascending:false}),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment).order('created_at',{ascending:false}),
    supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
@@ -123,10 +127,10 @@ export default function App() {
    supabase.from('trading_strategies').select('id,name,environment,description,entry_rules,exit_rules,risk_rules').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
    supabase.from('prop_firm_rules').select('id,prop_firm_account_id,rule_name,rule_type,threshold_value,threshold_unit,description,is_active').order('created_at',{ascending:false}),
    supabase.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
-  ]).then(([tradeResult,accountResult,workspaceResult,journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,profileResult,preferenceResult,supportResult,strategyResult,ruleResult,challengeResult]) => {
+  ]).then(([tradeResult,attachmentResult,accountResult,workspaceResult,journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,profileResult,preferenceResult,supportResult,strategyResult,ruleResult,challengeResult]) => {
    if(!active)return;
-   if(tradeResult.error || accountResult.error || workspaceResult.error || journalResult.error || propResult.error || transactionResult.error || goalResult.error || payoutResult.error || certificateResult.error || profileResult.error || preferenceResult.error || supportResult.error || strategyResult.error || ruleResult.error || challengeResult.error) setError(tradeResult.error?.message || accountResult.error?.message || workspaceResult.error?.message || journalResult.error?.message || propResult.error?.message || transactionResult.error?.message || goalResult.error?.message || payoutResult.error?.message || certificateResult.error?.message || profileResult.error?.message || preferenceResult.error?.message || supportResult.error?.message || strategyResult.error?.message || ruleResult.error?.message || challengeResult.error?.message || 'Unable to load workspace data.');
-   else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);setJournals((journalResult.data||[]) as JournalEntry[]);setPropFirms((propResult.data||[]) as PropFirm[]);setTransactions((transactionResult.data||[]) as FinancialTransaction[]);setGoals((goalResult.data||[]) as TradingGoal[]);setPayouts((payoutResult.data||[]) as Payout[]);setCertificates((certificateResult.data||[]) as Certificate[]);if(profileResult.data)setProfile(profileResult.data as Profile);if(preferenceResult.data)setPreferences(preferenceResult.data as Preferences);setSupportRequests((supportResult.data||[]) as SupportRequest[]);setStrategies((strategyResult.data||[]) as TradingStrategy[]);setPropRules((ruleResult.data||[]) as PropFirmRule[]);setChallenges((challengeResult.data||[]) as PropFirmChallenge[]);setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));}
+   if(tradeResult.error || attachmentResult.error || accountResult.error || workspaceResult.error || journalResult.error || propResult.error || transactionResult.error || goalResult.error || payoutResult.error || certificateResult.error || profileResult.error || preferenceResult.error || supportResult.error || strategyResult.error || ruleResult.error || challengeResult.error) setError(tradeResult.error?.message || attachmentResult.error?.message || accountResult.error?.message || workspaceResult.error?.message || journalResult.error?.message || propResult.error?.message || transactionResult.error?.message || goalResult.error?.message || payoutResult.error?.message || certificateResult.error?.message || profileResult.error?.message || preferenceResult.error?.message || supportResult.error?.message || strategyResult.error?.message || ruleResult.error?.message || challengeResult.error?.message || 'Unable to load workspace data.');
+   else {setTrades((tradeResult.data||[]) as Trade[]);setTradeAttachments((attachmentResult.data||[]) as TradeAttachment[]);setAccounts((accountResult.data||[]) as Account[]);setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);setJournals((journalResult.data||[]) as JournalEntry[]);setPropFirms((propResult.data||[]) as PropFirm[]);setTransactions((transactionResult.data||[]) as FinancialTransaction[]);setGoals((goalResult.data||[]) as TradingGoal[]);setPayouts((payoutResult.data||[]) as Payout[]);setCertificates((certificateResult.data||[]) as Certificate[]);if(profileResult.data)setProfile(profileResult.data as Profile);if(preferenceResult.data)setPreferences(preferenceResult.data as Preferences);setSupportRequests((supportResult.data||[]) as SupportRequest[]);setStrategies((strategyResult.data||[]) as TradingStrategy[]);setPropRules((ruleResult.data||[]) as PropFirmRule[]);setChallenges((challengeResult.data||[]) as PropFirmChallenge[]);setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));}
    setDataLoading(false);
   });
   return () => {active=false;};
@@ -159,8 +163,9 @@ export default function App() {
 
  async function refresh() {
   if(!supabase)return;
-  const [t,a,w,j,p,tx,g,po,cert,support,strategiesResult,rulesResult,challengesResult] = await Promise.all([
+  const [t,att,a,w,j,p,tx,g,po,cert,support,strategiesResult,rulesResult,challengesResult] = await Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,trading_account_id,testing_workspace_id,strategy_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trade_attachments').select('id,trade_id,journal_id,storage_path,file_name,content_type').not('trade_id','is',null).order('created_at',{ascending:false}),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
    supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
@@ -175,6 +180,7 @@ export default function App() {
    supabase.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
   ]);
   if(!t.error&&t.data)setTrades(t.data as Trade[]);
+  if(!att.error&&att.data)setTradeAttachments(att.data as TradeAttachment[]);
   if(!a.error&&a.data){setAccounts(a.data as Account[]);if(!scopeId&&(environment==='personal'||environment==='prop_firm')&&a.data[0])setScopeId(a.data[0].id);}
   if(!w.error&&w.data){setWorkspaces(w.data as TestingWorkspace[]);if(!scopeId&&(environment==='backtesting'||environment==='forward_testing')&&w.data[0])setScopeId(w.data[0].id);}
   if(!j.error&&j.data)setJournals(j.data as JournalEntry[]);
