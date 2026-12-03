@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, BarChart3, BookOpen, CalendarDays, FlaskConical, Target, Wallet } from 'lucide-react';
 
-type Trade = { id:string; symbol:string; direction:string; status:string; opened_at:string; net_pnl:number|null; r_multiple:number|null; trading_account_id:string|null; testing_workspace_id:string|null; setup_name:string|null; volume_lots:number };
+type Trade = { id:string; symbol:string; direction:string; status:string; opened_at:string; net_pnl:number|null; r_multiple:number|null; trading_account_id:string|null; testing_workspace_id:string|null; setup_name:string|null; volume_lots:number; strategy_id:string|null; session_name:string|null; mistakes:string[] };
 type Account = { id:string; name:string; currency:string; initial_balance:number };
 type Workspace = { id:string; name:string; currency:string; starting_balance:number; instrument:string|null; strategy_name:string|null };
 type Transaction = { id:string; transaction_type:string; amount:number; currency:string; occurred_at:string; description:string|null; trading_account_id:string|null };
 type Payout = { id:string; amount:number; currency:string; status:string; requested_at:string; paid_at:string|null; prop_firm_account_id:string|null };
 type Firm = { id:string; firm_name:string; currency:string; account_size:number };
 type Goal = { id:string; title:string; metric:string; target_value:number; is_completed:boolean; ends_on:string|null };
-type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string };
+type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string; strategies:{id:string;name:string}[] };
 
 const cash = (n:number,c:string) => new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
 const Panel = ({title,children}:{title:string;children:ReactNode}) => <section className="panel"><div className="panel-header"><div><h2>{title}</h2></div></div>{children}</section>;
@@ -22,6 +22,10 @@ export default function AdvancedModules(p:Props) {
  const [pipCount,setPipCount] = useState('');
  const pipResult = Number(lotSize)>0 && Number(pipValue)>0 && Number(pipCount)>=0 ? Number(lotSize)*Number(pipValue)*Number(pipCount) : null;
  const closed = selectedTrades.filter(t=>t.status==='closed' && t.net_pnl!==null);
+ const strategyRows = p.strategies.map(strategy=>{const rows=closed.filter(t=>t.strategy_id===strategy.id);const pnl=rows.reduce((sum,t)=>sum+(t.net_pnl||0),0);const wins=rows.filter(t=>(t.net_pnl||0)>0).length;return {strategy,rows,pnl,wins};}).filter(x=>x.rows.length).sort((x,y)=>y.pnl-x.pnl);
+ const sessionRows = [...selectedTrades.reduce((map,t)=>{const key=t.session_name?.trim()||'Unspecified';const row=map.get(key)||{name:key,trades:0,wins:0,pnl:0};row.trades++;if(t.status==='closed'&&(t.net_pnl||0)>0)row.wins++;if(t.status==='closed')row.pnl+=t.net_pnl||0;map.set(key,row);return map;},new Map<string,{name:string;trades:number;wins:number;pnl:number}>()).values()].sort((x,y)=>y.pnl-x.pnl);
+ const mistakeRows = [...closed.reduce((map,t)=>{(t.mistakes||[]).forEach(m=>{const key=m.trim();if(!key)return;const row=map.get(key)||{name:key,count:0,pnl:0};row.count++;row.pnl+=t.net_pnl||0;map.set(key,row);});return map;},new Map<string,{name:string;count:number;pnl:number}>()).values()].sort((x,y)=>y.count-x.count);
+
  const open = selectedTrades.filter(t=>t.status==='open');
  const symbolExposure = open.reduce((map,t)=>{map.set(t.symbol,(map.get(t.symbol)||0)+t.volume_lots);return map;},new Map<string,number>());
  const total = closed.reduce((s,t)=>s+(t.net_pnl||0),0);
@@ -62,6 +66,10 @@ export default function AdvancedModules(p:Props) {
  },[closed]);
  const title = p.page==='Backtesting'?'Backtesting workspace':p.page==='Forward testing'?'Forward testing workspace':p.page;
  return <div className="advanced-module">
+
+  {p.page==='Strategy performance' ? <Panel title="Strategy performance">{strategyRows.length?<div className="table-wrap"><table><thead><tr><th>Strategy</th><th>Closed trades</th><th>Wins</th><th>Win rate</th><th className="align-right">Net P&L</th></tr></thead><tbody>{strategyRows.map(x=><tr key={x.strategy.id}><td><b>{x.strategy.name}</b></td><td>{x.rows.length}</td><td>{x.wins}</td><td>{(x.wins/x.rows.length*100).toFixed(1)}%</td><td className="align-right">{cash(x.pnl,currency)}</td></tr>)}</tbody></table></div>:<Empty message="Link closed trades to a saved strategy to compare strategy results."/ >}</Panel> : null}
+  {p.page==='Session analysis' ? <Panel title="Trading session analysis">{sessionRows.length?<div className="table-wrap"><table><thead><tr><th>Session</th><th>Trades</th><th>Wins</th><th>Win rate</th><th className="align-right">Net P&L</th></tr></thead><tbody>{sessionRows.map(x=><tr key={x.name}><td><b>{x.name}</b></td><td>{x.trades}</td><td>{x.wins}</td><td>{(x.wins/x.trades*100).toFixed(1)}%</td><td className="align-right">{cash(x.pnl,currency)}</td></tr>)}</tbody></table></div>:<Empty message="Add a trading session to your trade records to see session results."/ >}</Panel> : null}
+  {p.page==='Mistake analysis' ? <Panel title="Recorded trading mistakes"><p className="muted-copy">Counts and P&L below use only mistakes explicitly recorded on closed trades. This is a review aid, not a judgement of execution quality.</p>{mistakeRows.length?<div className="table-wrap"><table><thead><tr><th>Mistake tag</th><th>Occurrences</th><th className="align-right">Associated net P&L</th></tr></thead><tbody>{mistakeRows.map(x=><tr key={x.name}><td><b>{x.name}</b></td><td>{x.count}</td><td className="align-right">{cash(x.pnl,currency)}</td></tr>)}</tbody></table></div>:<Empty message="Record mistake tags on closed trades to build this analysis."/ >}</Panel> : null}
   {p.page==='Open trades'||p.page==='Closed trades' ? <Panel title={p.page}>{(p.page==='Open trades'?open:closed).length?<div className="table-wrap"><table><thead><tr><th>Instrument</th><th>Direction</th><th>Opened</th><th>Setup</th><th>Status</th><th className="align-right">Net P&L</th></tr></thead><tbody>{(p.page==='Open trades'?open:closed).map(t=><tr key={t.id}><td><b>{t.symbol}</b></td><td>{t.direction}</td><td>{new Date(t.opened_at).toLocaleString()}</td><td>{t.setup_name||'—'}</td><td>{t.status}</td><td className="align-right">{t.net_pnl===null?'—':cash(t.net_pnl,currency)}</td></tr>)}</tbody></table></div>:<Empty message="Trades in this environment will appear here."/ >}</Panel>
   : null}
   {p.page==='Backtesting'||p.page==='Forward testing' ? <>
