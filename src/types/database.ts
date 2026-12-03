@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_events: {
+        Row: {
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          event_type: string
+          id: string
+          metadata: NonNullable<Json>
+          summary: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type: string
+          id?: string
+          metadata?: NonNullable<Json>
+          summary: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          summary?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       activity_logs: {
         Row: {
           action: string
@@ -339,6 +373,120 @@ export type Database = {
             columns: ["trading_account_id", "user_id"]
             isOneToOne: false
             referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      prop_firm_challenges: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          current_balance: number | null
+          daily_drawdown_limit: number | null
+          id: string
+          notes: string | null
+          overall_drawdown_limit: number | null
+          phase_name: string
+          profit_target: number | null
+          prop_firm_account_id: string
+          started_at: string | null
+          starting_balance: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          current_balance?: number | null
+          daily_drawdown_limit?: number | null
+          id?: string
+          notes?: string | null
+          overall_drawdown_limit?: number | null
+          phase_name: string
+          profit_target?: number | null
+          prop_firm_account_id: string
+          started_at?: string | null
+          starting_balance: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          current_balance?: number | null
+          daily_drawdown_limit?: number | null
+          id?: string
+          notes?: string | null
+          overall_drawdown_limit?: number | null
+          phase_name?: string
+          profit_target?: number | null
+          prop_firm_account_id?: string
+          started_at?: string | null
+          starting_balance?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prop_firm_challenges_prop_firm_account_id_user_id_fkey"
+            columns: ["prop_firm_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prop_firm_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      prop_firm_rules: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          prop_firm_account_id: string
+          rule_name: string
+          rule_type: string
+          threshold_unit: string | null
+          threshold_value: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          prop_firm_account_id: string
+          rule_name: string
+          rule_type: string
+          threshold_unit?: string | null
+          threshold_value?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          prop_firm_account_id?: string
+          rule_name?: string
+          rule_type?: string
+          threshold_unit?: string | null
+          threshold_value?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prop_firm_rules_prop_firm_account_id_user_id_fkey"
+            columns: ["prop_firm_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prop_firm_accounts"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -749,6 +897,49 @@ export type Database = {
           starts_on?: string | null
           target_value?: number
           title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trading_strategies: {
+        Row: {
+          created_at: string
+          description: string | null
+          entry_rules: string | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          exit_rules: string | null
+          id: string
+          is_archived: boolean
+          name: string
+          risk_rules: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          entry_rules?: string | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          exit_rules?: string | null
+          id?: string
+          is_archived?: boolean
+          name: string
+          risk_rules?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          entry_rules?: string | null
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          exit_rules?: string | null
+          id?: string
+          is_archived?: boolean
+          name?: string
+          risk_rules?: string | null
           updated_at?: string
           user_id?: string
         }
