@@ -1,0 +1,803 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      certificates: {
+        Row: {
+          created_at: string
+          id: string
+          issued_at: string | null
+          issuer: string | null
+          notes: string | null
+          prop_firm_account_id: string | null
+          storage_path: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          issued_at?: string | null
+          issuer?: string | null
+          notes?: string | null
+          prop_firm_account_id?: string | null
+          storage_path?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issued_at?: string | null
+          issuer?: string | null
+          notes?: string | null
+          prop_firm_account_id?: string | null
+          storage_path?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_owned_prop_account_fk"
+            columns: ["prop_firm_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prop_firm_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      financial_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          occurred_at: string
+          trading_account_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          occurred_at: string
+          trading_account_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          occurred_at?: string
+          trading_account_id?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      journals: {
+        Row: {
+          confidence_score: number | null
+          content: string
+          created_at: string
+          discipline_score: number | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id: string
+          mood: string | null
+          title: string
+          trade_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confidence_score?: number | null
+          content?: string
+          created_at?: string
+          discipline_score?: number | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          mood?: string | null
+          title: string
+          trade_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          confidence_score?: number | null
+          content?: string
+          created_at?: string
+          discipline_score?: number | null
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          mood?: string | null
+          title?: string
+          trade_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journals_owned_trade_fk"
+            columns: ["trade_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trades"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          prop_firm_account_id: string | null
+          reference: string | null
+          requested_at: string
+          status: Database["public"]["Enums"]["payout_status"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          prop_firm_account_id?: string | null
+          reference?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          prop_firm_account_id?: string | null
+          reference?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_owned_prop_account_fk"
+            columns: ["prop_firm_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prop_firm_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_path: string | null
+          base_currency: string
+          created_at: string
+          display_name: string | null
+          id: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          base_currency?: string
+          created_at?: string
+          display_name?: string | null
+          id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_path?: string | null
+          base_currency?: string
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prop_firm_accounts: {
+        Row: {
+          account_size: number
+          created_at: string
+          currency: string
+          daily_loss_limit: number | null
+          end_date: string | null
+          firm_name: string
+          id: string
+          max_loss_limit: number | null
+          notes: string | null
+          phase: string | null
+          profit_target: number | null
+          program_name: string | null
+          start_date: string | null
+          trading_account_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_size: number
+          created_at?: string
+          currency?: string
+          daily_loss_limit?: number | null
+          end_date?: string | null
+          firm_name: string
+          id?: string
+          max_loss_limit?: number | null
+          notes?: string | null
+          phase?: string | null
+          profit_target?: number | null
+          program_name?: string | null
+          start_date?: string | null
+          trading_account_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_size?: number
+          created_at?: string
+          currency?: string
+          daily_loss_limit?: number | null
+          end_date?: string | null
+          firm_name?: string
+          id?: string
+          max_loss_limit?: number | null
+          notes?: string | null
+          phase?: string | null
+          profit_target?: number | null
+          program_name?: string | null
+          start_date?: string | null
+          trading_account_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prop_firm_account_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      testing_workspaces: {
+        Row: {
+          created_at: string
+          currency: string
+          end_date: string | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id: string
+          instrument: string | null
+          name: string
+          notes: string | null
+          start_date: string | null
+          starting_balance: number
+          strategy_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          instrument?: string | null
+          name: string
+          notes?: string | null
+          start_date?: string | null
+          starting_balance?: number
+          strategy_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          instrument?: string | null
+          name?: string
+          notes?: string | null
+          start_date?: string | null
+          starting_balance?: number
+          strategy_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trade_attachments: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          file_name: string
+          file_size_bytes: number | null
+          id: string
+          journal_id: string | null
+          storage_path: string
+          trade_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          file_name: string
+          file_size_bytes?: number | null
+          id?: string
+          journal_id?: string | null
+          storage_path: string
+          trade_id?: string | null
+          user_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          file_name?: string
+          file_size_bytes?: number | null
+          id?: string
+          journal_id?: string | null
+          storage_path?: string
+          trade_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachments_owned_journal_fk"
+            columns: ["journal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "journals"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_owned_trade_fk"
+            columns: ["trade_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trades"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      trades: {
+        Row: {
+          closed_at: string | null
+          commission: number
+          created_at: string
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          environment: Database["public"]["Enums"]["trading_environment"]
+          exit_price: number | null
+          gross_pnl: number | null
+          id: string
+          lessons_learned: string | null
+          mistakes: string[]
+          net_pnl: number | null
+          notes: string | null
+          opened_at: string
+          r_multiple: number | null
+          risk_amount: number | null
+          risk_percent: number | null
+          session_name: string | null
+          setup_name: string | null
+          status: Database["public"]["Enums"]["trade_status"]
+          stop_loss: number | null
+          swap: number
+          symbol: string
+          take_profit: number | null
+          testing_workspace_id: string | null
+          trading_account_id: string | null
+          updated_at: string
+          user_id: string
+          volume_lots: number
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          commission?: number
+          created_at?: string
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          environment: Database["public"]["Enums"]["trading_environment"]
+          exit_price?: number | null
+          gross_pnl?: number | null
+          id?: string
+          lessons_learned?: string | null
+          mistakes?: string[]
+          net_pnl?: number | null
+          notes?: string | null
+          opened_at: string
+          r_multiple?: number | null
+          risk_amount?: number | null
+          risk_percent?: number | null
+          session_name?: string | null
+          setup_name?: string | null
+          status?: Database["public"]["Enums"]["trade_status"]
+          stop_loss?: number | null
+          swap?: number
+          symbol: string
+          take_profit?: number | null
+          testing_workspace_id?: string | null
+          trading_account_id?: string | null
+          updated_at?: string
+          user_id: string
+          volume_lots: number
+        }
+        Update: {
+          closed_at?: string | null
+          commission?: number
+          created_at?: string
+          direction?: Database["public"]["Enums"]["trade_direction"]
+          entry_price?: number
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          exit_price?: number | null
+          gross_pnl?: number | null
+          id?: string
+          lessons_learned?: string | null
+          mistakes?: string[]
+          net_pnl?: number | null
+          notes?: string | null
+          opened_at?: string
+          r_multiple?: number | null
+          risk_amount?: number | null
+          risk_percent?: number | null
+          session_name?: string | null
+          setup_name?: string | null
+          status?: Database["public"]["Enums"]["trade_status"]
+          stop_loss?: number | null
+          swap?: number
+          symbol?: string
+          take_profit?: number | null
+          testing_workspace_id?: string | null
+          trading_account_id?: string | null
+          updated_at?: string
+          user_id?: string
+          volume_lots?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "trades_owned_workspace_fk"
+            columns: ["testing_workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "testing_workspaces"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      trading_accounts: {
+        Row: {
+          account_number_masked: string | null
+          broker: string | null
+          created_at: string
+          currency: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id: string
+          initial_balance: number
+          is_archived: boolean
+          is_default: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_number_masked?: string | null
+          broker?: string | null
+          created_at?: string
+          currency?: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          initial_balance?: number
+          is_archived?: boolean
+          is_default?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_number_masked?: string | null
+          broker?: string | null
+          created_at?: string
+          currency?: string
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          initial_balance?: number
+          is_archived?: boolean
+          is_default?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trading_goals: {
+        Row: {
+          created_at: string
+          ends_on: string | null
+          environment: Database["public"]["Enums"]["trading_environment"] | null
+          id: string
+          is_completed: boolean
+          metric: string
+          starts_on: string | null
+          target_value: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_on?: string | null
+          environment?:
+            | Database["public"]["Enums"]["trading_environment"]
+            | null
+          id?: string
+          is_completed?: boolean
+          metric: string
+          starts_on?: string | null
+          target_value: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string | null
+          environment?:
+            | Database["public"]["Enums"]["trading_environment"]
+            | null
+          id?: string
+          is_completed?: boolean
+          metric?: string
+          starts_on?: string | null
+          target_value?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          default_lot_size: number | null
+          default_risk_percent: number | null
+          notifications_enabled: boolean
+          preferred_session: string | null
+          theme: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_lot_size?: number | null
+          default_risk_percent?: number | null
+          notifications_enabled?: boolean
+          preferred_session?: string | null
+          theme?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          default_lot_size?: number | null
+          default_risk_percent?: number | null
+          notifications_enabled?: boolean
+          preferred_session?: string | null
+          theme?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      payout_status: "pending" | "approved" | "rejected" | "paid"
+      trade_direction: "long" | "short"
+      trade_status: "open" | "closed" | "cancelled"
+      trading_environment:
+        | "personal"
+        | "prop_firm"
+        | "backtesting"
+        | "forward_testing"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      payout_status: ["pending", "approved", "rejected", "paid"],
+      trade_direction: ["long", "short"],
+      trade_status: ["open", "closed", "cancelled"],
+      trading_environment: [
+        "personal",
+        "prop_firm",
+        "backtesting",
+        "forward_testing",
+      ],
+    },
+  },
+} as const
