@@ -171,7 +171,7 @@ export default function App() {
 
  async function resolveCertificateThumbs(items:Certificate[]) {
   if(!supabase)return;
-  const images=items.filter(item=>item.storage_path&&/\\.(jpe?g|png|webp)$/i.test(item.storage_path));
+  const images=items.filter(item=>item.storage_path&&/\.(jpe?g|png|webp)$/i.test(item.storage_path));
   const entries=await Promise.all(images.map(async item=>{const {data}=await supabase!.storage.from('alltradesview-private').createSignedUrl(item.storage_path!,3600);return data?.signedUrl?[item.id,data.signedUrl] as const:null;}));
   setCertificateThumbs(Object.fromEntries(entries.filter((entry):entry is readonly [string,string]=>entry!==null)));
  }
