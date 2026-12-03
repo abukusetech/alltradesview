@@ -63,7 +63,7 @@ export function Trades() {
     await load();
   }
   async function deleteTrade(trade:Trade) {
-    if(!supabase||!window.confirm('Permanently delete this trade and its linked journal records?'))return;
+    if(!supabase||!window.confirm('Delete this trade? Linked journal entries will be retained without the trade link, and attached files will be removed.'))return;
     const {error}=await supabase.from('trades').delete().eq('id',trade.id);
     if(error){setError(error.message);return;}
     await load();
