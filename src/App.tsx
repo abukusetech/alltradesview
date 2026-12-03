@@ -344,7 +344,7 @@ function LandingPage({onSignIn,onSignUp}:{onSignIn:()=>void;onSignUp:()=>void}){
 
 
 function PublicInfoPage({path}:{path:string}){
- const slug=path.replace(/^\\/+|\\/+$/g,'');
+ const slug=path.replace(/^\/+|\/+$/g,'');
  const pages:Record<string,{title:string;intro:string;body:ReactNode}>={
   about:{title:'About ALLTRADESVIEW',intro:'A structured recordkeeping workspace for trading activity.',body:<><p>ALLTRADESVIEW is being built to help traders record positions, account context, trading decisions and performance outcomes in one place.</p><p>The platform separates personal trading, prop firm activity, backtesting and forward testing so that records and performance calculations can be reviewed in the correct context.</p><p>Company, team and registered business details will be published here when they are formally available.</p></>},
   features:{title:'Features',intro:'A view of the product modules and their current scope.',body:<><h3>Trading journal</h3><p>Trade records, strategy labels, execution notes, reflections and evidence attachments.</p><h3>Performance</h3><p>Win rate, net results, profit factor and R-multiple calculations based on user-entered trade records.</p><h3>Account management</h3><p>Trading accounts, prop firm accounts, testing workspaces and financial records.</p><h3>Risk and goals</h3><p>Position sizing estimates, reward-to-risk calculations and measurable trading goals.</p></>},
