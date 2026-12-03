@@ -33,11 +33,12 @@ Deno.serve(async (request: Request) => {
     });
   }
 
+  const token = authorization.replace(/^Bearer\\s+/i, '');
   const userClient = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: { user }, error: userError } = await userClient.auth.getUser();
+  const { data: { user }, error: userError } = await userClient.auth.getUser(token);
   if (userError || !user) {
     return new Response(JSON.stringify({ error: "Invalid or expired session" }), {
       status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
