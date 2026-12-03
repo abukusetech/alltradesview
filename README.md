@@ -19,7 +19,7 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Automatic creation of a default personal trading account after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
 - Certificates uploaded to private storage, signed file access and delete.
-- Environment-specific trading goals.
+- Environment-specific trading goals with progress indicators for recorded trades, win rate, P&L, journal entries and drawdown.
 - Position sizing and reward-to-risk calculator requiring user-supplied pip values.
 - Profile preferences, password update and reauthenticated permanent account deletion.
 - Authenticated support request submission and private ticket history.
