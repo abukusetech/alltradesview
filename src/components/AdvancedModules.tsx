@@ -21,9 +21,9 @@ export default function AdvancedModules(p:Props) {
  const [pipValue,setPipValue] = useState('');
  const [pipCount,setPipCount] = useState('');
  const pipResult = Number(lotSize)>0 && Number(pipValue)>0 && Number(pipCount)>=0 ? Number(lotSize)*Number(pipValue)*Number(pipCount) : null;
- const symbolExposure = open.reduce((map,t)=>{map.set(t.symbol,(map.get(t.symbol)||0)+t.volume_lots);return map;},new Map<string,number>());
  const closed = selectedTrades.filter(t=>t.status==='closed' && t.net_pnl!==null);
  const open = selectedTrades.filter(t=>t.status==='open');
+ const symbolExposure = open.reduce((map,t)=>{map.set(t.symbol,(map.get(t.symbol)||0)+t.volume_lots);return map;},new Map<string,number>());
  const total = closed.reduce((s,t)=>s+(t.net_pnl||0),0);
  const wins = closed.filter(t=>(t.net_pnl||0)>0).length;
  const losses = closed.filter(t=>(t.net_pnl||0)<0).length;
