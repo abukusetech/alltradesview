@@ -69,9 +69,8 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(url, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const bucket = admin.storage.from("alltradesview-private");
-
-  async function removeUserFiles(prefix: string): Promise<void> {
+  async function removeUserFiles(bucketName: string, prefix: string): Promise<void> {
+    const bucket = admin.storage.from(bucketName);
     while (true) {
       const { data: entries, error: listError } = await bucket.list(prefix, { limit: 1000 });
       if (listError) throw new Error("Could not list private user files: " + listError.message);
@@ -81,7 +80,7 @@ Deno.serve(async (request: Request) => {
       for (const entry of entries) {
         const path = prefix + "/" + entry.name;
         if (entry.id === null && entry.metadata === null) {
-          await removeUserFiles(path);
+          await removeUserFiles(bucketName, path);
         } else {
           filePaths.push(path);
         }
@@ -95,7 +94,8 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    await removeUserFiles(user.id);
+    await removeUserFiles("alltradesview-private", user.id);
+    await removeUserFiles("private-user-files", user.id);
   } catch (error) {
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "File deletion failed" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
