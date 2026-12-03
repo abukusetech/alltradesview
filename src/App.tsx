@@ -290,7 +290,6 @@ export default function App() {
 
  async function deletePropFirm(firm:PropFirm) {
   if(!supabase||!window.confirm('Delete this prop firm record? Existing trade history will be preserved.'))return;
-  if(firm.trading_account_id){const {error:archiveError}=await supabase.from('trading_accounts').update({is_archived:true,is_default:false}).eq('id',firm.trading_account_id);if(archiveError){setError(archiveError.message);return;}}
   const {error:deleteError}=await supabase.from('prop_firm_accounts').delete().eq('id',firm.id);
   if(deleteError)setError(deleteError.message);else await refresh();
  }
