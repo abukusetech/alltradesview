@@ -198,6 +198,8 @@ export default function App() {
  async function saveTrade(event:FormEvent<HTMLFormElement>) {
   event.preventDefault(); if(!supabase||!session)return;
   const form=new FormData(event.currentTarget);
+  const files=form.getAll('screenshots').filter((value):value is File=>value instanceof File&&value.size>0);
+  if(files.some(file=>file.size>10485760||!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))){setError('Trade evidence must be JPG, PNG, WebP or PDF files up to 10 MB each.');return;}
   const entry=Number(form.get('entry_price'));
   const exitText=String(form.get('exit_price')||'');
   const exit=exitText?Number(exitText):null;
@@ -213,9 +215,37 @@ export default function App() {
    strategy_id:String(form.get('strategy_id')||'')||null,
    notes:String(form.get('notes')||'').trim()||null
   };
-  const result=editingTrade?await supabase.from('trades').update(payload).eq('id',editingTrade.id):await supabase.from('trades').insert(payload);
-  if(result.error){setError(result.error.message);return;}
+  let tradeId=editingTrade?.id||'';
+  if(editingTrade){
+   const {error:updateError}=await supabase.from('trades').update(payload).eq('id',editingTrade.id);
+   if(updateError){setError(updateError.message);return;}
+  }else{
+   const {data:created,error:insertError}=await supabase.from('trades').insert(payload).select('id').single();
+   if(insertError||!created){setError(insertError?.message||'Could not save this trade.');return;}
+   tradeId=created.id;
+  }
+  for(const file of files){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const storagePath=session.user.id+'/trades/'+tradeId+'/'+crypto.randomUUID()+'_'+safeName;
+   const {error:uploadError}=await supabase.storage.from('alltradesview-private').upload(storagePath,file,{contentType:file.type,upsert:false});
+   if(uploadError){setError('Trade saved, but a file could not be uploaded: '+uploadError.message);break;}
+   const {error:attachmentError}=await supabase.from('trade_attachments').insert({user_id:session.user.id,trade_id:tradeId,storage_path:storagePath,file_name:file.name,content_type:file.type,file_size_bytes:file.size});
+   if(attachmentError){await supabase.storage.from('alltradesview-private').remove([storagePath]);setError('Trade saved, but attachment details could not be saved: '+attachmentError.message);break;}
+  }
   setShowTrade(false);setEditingTrade(null);await refresh();
+ }
+
+ async function openTradeAttachment(path:string) {
+  if(!supabase)return;const {data,error:linkError}=await supabase.storage.from('alltradesview-private').createSignedUrl(path,60);
+  if(linkError||!data){setError(linkError?.message||'Could not open this attachment.');return;}window.open(data.signedUrl,'_blank','noopener,noreferrer');
+ }
+
+ async function deleteTradeAttachment(attachment:TradeAttachment) {
+  if(!supabase||!window.confirm('Delete this trade attachment?'))return;
+  const {error:fileError}=await supabase.storage.from('alltradesview-private').remove([attachment.storage_path]);
+  if(fileError){setError(fileError.message);return;}
+  const {error:rowError}=await supabase.from('trade_attachments').delete().eq('id',attachment.id);
+  if(rowError)setError(rowError.message);else await refresh();
  }
 
  async function deleteOwnAccount(event:FormEvent<HTMLFormElement>) {
@@ -479,7 +509,7 @@ export default function App() {
    {(environment==='personal'||environment==='prop_firm')?<label>Account<select name="trading_account_id" required defaultValue={editingTrade?.trading_account_id||scopeId}><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>:<label>Testing workspace<select name="testing_workspace_id" required defaultValue={editingTrade?.testing_workspace_id||scopeId}><option value="" disabled>Select workspace</option>{workspaces.map(workspace=><option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>}<label>Instrument<input name="symbol" placeholder="EURUSD" required maxLength={20} defaultValue={editingTrade?.symbol||''}/></label><label>Direction<select name="direction" defaultValue={editingTrade?.direction||'long'}><option value="long">Long</option><option value="short">Short</option></select></label>
    <label>Opened at<input name="opened_at" type="datetime-local" required defaultValue={editingTrade?new Date(editingTrade.opened_at).toISOString().slice(0,16):new Date().toISOString().slice(0,16)}/></label><label>Entry price<input name="entry_price" type="number" step="any" min="0.00000001" required defaultValue={editingTrade?.entry_price??''}/></label>
    <label>Exit price <small>(leave blank if open)</small><input name="exit_price" type="number" step="any" min="0.00000001" defaultValue={editingTrade?.exit_price??''}/></label><label>Volume (lots)<input name="volume_lots" type="number" step="0.01" min="0.01" required defaultValue={editingTrade?.volume_lots??''}/></label>
-   <label>Net P&L <small>(from broker statement)</small><input name="net_pnl" type="number" step="any" defaultValue={editingTrade?.net_pnl??''}/></label><label>R multiple<input name="r_multiple" type="number" step="any" defaultValue={editingTrade?.r_multiple??''}/></label><label>Setup / strategy<input name="setup_name" placeholder="Breakout retest" defaultValue={editingTrade?.setup_name||''}/></label><label>Linked strategy<select name="strategy_id" defaultValue={editingTrade?.strategy_id||''}><option value="">No linked strategy</option>{strategies.map(strategy=><option key={strategy.id} value={strategy.id}>{strategy.name}</option>)}</select></label><label className="full-field">Notes<textarea name="notes" rows={3} placeholder="Trade rationale, context and execution notes…" defaultValue={editingTrade?.notes||''}/></label>
+   <label>Net P&L <small>(from broker statement)</small><input name="net_pnl" type="number" step="any" defaultValue={editingTrade?.net_pnl??''}/></label><label>R multiple<input name="r_multiple" type="number" step="any" defaultValue={editingTrade?.r_multiple??''}/></label><label>Setup / strategy<input name="setup_name" placeholder="Breakout retest" defaultValue={editingTrade?.setup_name||''}/></label><label>Linked strategy<select name="strategy_id" defaultValue={editingTrade?.strategy_id||''}><option value="">No linked strategy</option>{strategies.map(strategy=><option key={strategy.id} value={strategy.id}>{strategy.name}</option>)}</select></label><label className="full-field">Notes<textarea name="notes" rows={3} placeholder="Trade rationale, context and execution notes…" defaultValue={editingTrade?.notes||''}/></label><label className="full-field">Screenshots and evidence<input name="screenshots" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf"/></label><p className="form-hint full-field">Private uploads. JPG, PNG, WebP or PDF, maximum 10 MB per file.</p>
    <p className="form-hint full-field">Enter net P&L from your broker statement. No assumed pip value or contract size is used.</p>
    <div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>{setShowTrade(false);setEditingTrade(null);}}>Cancel</button><button className="button button-primary" type="submit">Save trade</button></div>
   </form></Modal>}
