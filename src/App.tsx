@@ -78,15 +78,14 @@ export default function App() {
 
  async function refresh() {
   if(!supabase)return;
-  const [t,a] = await Promise.all([
+  const [t,a,w] = await Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment)
   ]);
   if(!t.error&&t.data)setTrades(t.data as Trade[]);
   if(!a.error&&a.data)setAccounts(a.data as Account[]);
-  if(!a.error&&a.data)setAccounts(a.data as Account[]);
-  if(!j.error&&j.data)setWorkspaces(j.data as TestingWorkspace[]);
+  if(!w.error&&w.data)setWorkspaces(w.data as TestingWorkspace[]);
  }
 
  async function saveTrade(event:FormEvent<HTMLFormElement>) {
