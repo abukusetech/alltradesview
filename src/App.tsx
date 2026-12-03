@@ -8,6 +8,7 @@ import { summarizeTrades } from './lib/metrics';
 type Environment = 'personal' | 'prop_firm' | 'backtesting' | 'forward_testing';
 type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string; opened_at:string; entry_price:number; net_pnl:number|null; r_multiple:number|null; setup_name:string|null };
 type Account = { id:string; name:string; currency:string; initial_balance:number; environment:Environment };
+type TestingWorkspace = {id:string;name:string;environment:Environment;instrument:string|null;strategy_name:string|null;starting_balance:number;currency:string};
 const environments:{id:Environment;label:string}[] = [{id:'personal',label:'Personal Trading'},{id:'prop_firm',label:'Prop Firm'},{id:'backtesting',label:'Backtesting'},{id:'forward_testing',label:'Forward Testing'}];
 const navigation = [{title:'Workspace',items:[['Overview',LayoutDashboard],['Trade journal',BookOpen],['Trading accounts',Wallet],['Performance',ChartNoAxesCombined]]},{title:'Management',items:[['Prop firms',BriefcaseBusiness],['Backtesting',FlaskConical],['Forward testing',Activity],['Financial records',ClipboardList],['Goals',Target]]},{title:'Resources',items:[['Settings',Settings],['Help & support',CircleHelp]]}] as const;
 const money = (value:number,currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(value);
@@ -22,10 +23,12 @@ export default function App() {
  const [page,setPage] = useState('Overview');
  const [trades,setTrades] = useState<Trade[]>([]);
  const [accounts,setAccounts] = useState<Account[]>([]);
+ const [workspaces,setWorkspaces] = useState<TestingWorkspace[]>([]);
  const [error,setError] = useState('');
  const [dataLoading,setDataLoading] = useState(false);
  const [showTrade,setShowTrade] = useState(false);
  const [showAccount,setShowAccount] = useState(false);
+ const [showWorkspace,setShowWorkspace] = useState(false);
  const [search,setSearch] = useState('');
  const [mobileNav,setMobileNav] = useState(false);
 
@@ -43,11 +46,12 @@ export default function App() {
   setDataLoading(true); setError('');
   Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
-   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false})
-  ]).then(([tradeResult,accountResult]) => {
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
+   supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment).order('created_at',{ascending:false})
+  ]).then(([tradeResult,accountResult,workspaceResult]) => {
    if(!active)return;
-   if(tradeResult.error || accountResult.error) setError(tradeResult.error?.message || accountResult.error?.message || 'Unable to load workspace data.');
-   else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);}
+   if(tradeResult.error || accountResult.error || workspaceResult.error) setError(tradeResult.error?.message || accountResult.error?.message || workspaceResult.error?.message || 'Unable to load workspace data.');
+   else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);}
    setDataLoading(false);
   });
   return () => {active=false;};
@@ -76,10 +80,13 @@ export default function App() {
   if(!supabase)return;
   const [t,a] = await Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
-   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false)
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false),
+   supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment)
   ]);
   if(!t.error&&t.data)setTrades(t.data as Trade[]);
   if(!a.error&&a.data)setAccounts(a.data as Account[]);
+  if(!a.error&&a.data)setAccounts(a.data as Account[]);
+  if(!j.error&&j.data)setWorkspaces(j.data as TestingWorkspace[]);
  }
 
  async function saveTrade(event:FormEvent<HTMLFormElement>) {
@@ -92,7 +99,7 @@ export default function App() {
   const direction=String(form.get('direction')) as 'long'|'short';
   const pnlText=String(form.get('net_pnl')||''); const pnl=pnlText?Number(pnlText):null;
   const {error:insertError}=await supabase.from('trades').insert({
-   user_id:session.user.id,environment,trading_account_id:String(form.get('trading_account_id')||''),symbol:String(form.get('symbol')).toUpperCase().trim(),direction,
+   user_id:session.user.id,environment,trading_account_id:(environment==='personal'||environment==='prop_firm')?String(form.get('trading_account_id')||''):null,testing_workspace_id:(environment==='backtesting'||environment==='forward_testing')?String(form.get('testing_workspace_id')||''):null,symbol:String(form.get('symbol')).toUpperCase().trim(),direction,
    status:exit===null?'open':'closed',opened_at:new Date(String(form.get('opened_at'))).toISOString(),
    closed_at:exit===null?null:new Date().toISOString(),entry_price:entry,exit_price:exit,volume_lots:lots,
    gross_pnl:pnl,net_pnl:pnl,setup_name:String(form.get('setup_name')||'').trim()||null,
@@ -100,6 +107,14 @@ export default function App() {
   });
   if(insertError){setError(insertError.message);return;}
   setShowTrade(false);await refresh();
+ }
+
+ async function saveWorkspace(event:FormEvent<HTMLFormElement>) {
+  event.preventDefault();if(!supabase||!session)return;
+  const form=new FormData(event.currentTarget);
+  const {error:insertError}=await supabase.from('testing_workspaces').insert({user_id:session.user.id,environment,name:String(form.get('name')).trim(),instrument:String(form.get('instrument')||'').trim()||null,strategy_name:String(form.get('strategy_name')||'').trim()||null,starting_balance:Number(form.get('starting_balance')||0),currency:String(form.get('currency')||'USD').toUpperCase()});
+  if(insertError){setError(insertError.message);return;}
+  setShowWorkspace(false);await refresh();
  }
 
  async function saveAccount(event:FormEvent<HTMLFormElement>) {
@@ -129,7 +144,7 @@ export default function App() {
   <main className="main-area">
    <header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <span>/</span> <b>{pageTitle}</b></div><div className="topbar-right"><span className="live-status"><i/> Synced workspace</span><button className="avatar top-avatar" onClick={()=>supabase?.auth.signOut()}>{(session.user.email||'T')[0].toUpperCase()}</button></div></header>
    <section className="page-content">
-    <div className="page-heading"><div><div className="eyebrow">{environments.find(e=>e.id===environment)?.label.toUpperCase()}</div><h1>{pageTitle}</h1><p>{page==='Overview'?'A clear view of your trading activity and decision-making.':'Manage and review your '+page.toLowerCase()+' records.'}</p></div><div className="heading-actions">{(environment==='personal'||environment==='prop_firm')&&<button className="button button-secondary" onClick={()=>setShowAccount(true)}><Plus size={16}/> Add account</button>}{(environment==='personal'||environment==='prop_firm')&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Record a trade</button>}</div></div>
+    <div className="page-heading"><div><div className="eyebrow">{environments.find(e=>e.id===environment)?.label.toUpperCase()}</div><h1>{pageTitle}</h1><p>{page==='Overview'?'A clear view of your trading activity and decision-making.':'Manage and review your '+page.toLowerCase()+' records.'}</p></div><div className="heading-actions">{(environment==='personal'||environment==='prop_firm')&&<button className="button button-secondary" onClick={()=>setShowAccount(true)}><Plus size={16}/> Add account</button>}{(environment==='backtesting'||environment==='forward_testing')&&<button className="button button-secondary" onClick={()=>setShowWorkspace(true)}><Plus size={16}/> Add workspace</button>}{((environment==='personal'||environment==='prop_firm')?accounts.length>0:workspaces.length>0)&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Record a trade</button>}</div></div>
     {error&&<div className="alert error-alert">{error}<button onClick={()=>setError('')}><X size={15}/></button></div>}
     {dataLoading&&<div className="inline-loading">Loading your records…</div>}
     {page==='Overview'&&<><div className="metric-grid">
@@ -139,22 +154,23 @@ export default function App() {
       <Metric label="Trades recorded" value={String(trades.length)} detail={trades.filter(t=>t.status==='open').length+' currently open'} icon={BookOpen}/>
      </div><div className="content-grid">
       <section className="panel"><div className="panel-header"><div><h2>Recent trades</h2><p>Your latest recorded positions</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>View journal <ArrowUpRight size={15}/></button></div><TradeTable trades={trades.slice(0,6)} currency={accounts[0]?.currency||'USD'}/></section>
-      <section className="panel"><div className="panel-header"><div><h2>Trading accounts</h2><p>Accounts in this environment</p></div><button className="icon-button" onClick={()=>setShowAccount(true)}><Plus size={17}/></button></div>{accounts.length?<div className="account-list">{accounts.slice(0,5).map(account=><AccountRow account={account} key={account.id}/>)}</div>:<EmptyState title="No trading accounts yet" body="Create an account to organise trades and balances." action="Add an account" onClick={()=>setShowAccount(true)}/>}</section>
+      <section className="panel"><div className="panel-header"><div><h2>Trading accounts</h2><p>Accounts in this environment</p></div><button className="icon-button" onClick={()=>setShowAccount(true)}><Plus size={17}/></button></div>{environment==='backtesting'||environment==='forward_testing'?(workspaces.length?<div className="account-list">{workspaces.map(w=><div className="account-item" key={w.id}><div className="account-icon"><FlaskConical size={17}/></div><div className="account-info"><b>{w.name}</b><small>{w.instrument||'Instrument not set'} · {w.strategy_name||'Strategy not set'}</small></div><strong>{money(w.starting_balance,w.currency)}</strong></div>)}</div>:<EmptyState title="No testing workspace yet" body="Create a dedicated workspace before recording test trades." action="Add workspace" onClick={()=>setShowWorkspace(true)}/>):accounts.length?<div className="account-list">{accounts.slice(0,5).map(account=><AccountRow account={account} key={account.id}/>)}</div>:<EmptyState title="No trading accounts yet" body="Create an account to organise trades and balances." action="Add an account" onClick={()=>setShowAccount(true)}/>}</section>
      </div><section className="panel"><div className="panel-header"><div><h2>Trading journal</h2><p>Your recorded trades and reflections live here.</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>Open journal <ArrowUpRight size={15}/></button></div><EmptyState title="Build your trading record" body="Record a trade with its setup, execution and outcome. Your performance metrics update from saved records only." action="Record your first trade" onClick={()=>setShowTrade(true)}/></section></>}
-    {page==='Trade journal'&&<section className="panel"><div className="panel-header"><div><h2>Trade history</h2><p>Review positions in {environments.find(e=>e.id===environment)?.label.toLowerCase()}.</p></div>{(environment==='personal'||environment==='prop_firm')&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Add trade</button>}</div><div className="table-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)}/></div><span>{filteredTrades.length} records</span></div><TradeTable trades={filteredTrades} currency={accounts[0]?.currency||'USD'} detailed onDelete={async id=>{if(!supabase||!window.confirm('Permanently delete this trade?'))return;const {error:e}=await supabase.from('trades').delete().eq('id',id);if(e)setError(e.message);else await refresh();}}/></section>}
+    {page==='Trade journal'&&<section className="panel"><div className="panel-header"><div><h2>Trade history</h2><p>Review positions in {environments.find(e=>e.id===environment)?.label.toLowerCase()}.</p></div>{((environment==='personal'||environment==='prop_firm')?accounts.length>0:workspaces.length>0)&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Add trade</button>}</div><div className="table-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)}/></div><span>{filteredTrades.length} records</span></div><TradeTable trades={filteredTrades} currency={accounts[0]?.currency||'USD'} detailed onDelete={async id=>{if(!supabase||!window.confirm('Permanently delete this trade?'))return;const {error:e}=await supabase.from('trades').delete().eq('id',id);if(e)setError(e.message);else await refresh();}}/></section>}
     {page==='Trading accounts'&&<section className="panel"><div className="panel-header"><div><h2>Accounts</h2><p>Track starting balances and group trades by account.</p></div><button className="button button-primary" onClick={()=>setShowAccount(true)}><Plus size={16}/> New account</button></div>{accounts.length?<div className="account-list large">{accounts.map(account=><AccountRow account={account} key={account.id}/>)}</div>:<EmptyState title="No accounts created" body="Add your first account to organise trading activity." action="Create account" onClick={()=>setShowAccount(true)}/>}</section>}
     {page==='Performance'&&<><div className="metric-grid"><Metric label="Closed trades" value={String(metrics.closed)} detail="Completed positions" icon={BookOpen}/><Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail="Winning trades / closed trades" icon={Target}/><Metric label="Net P&L" value={metrics.closed?money(metrics.netPnl,accounts[0]?.currency||'USD'):'—'} detail="Recorded trade outcomes" icon={ChartNoAxesCombined}/><Metric label="Average R" value={metrics.averageR===null?'—':metrics.averageR.toFixed(2)+'R'} detail="Average recorded R multiple" icon={Activity}/></div><section className="panel"><h2>Performance calculations</h2><p className="muted-copy">Metrics are calculated only from closed trades in the selected environment. No sample figures are displayed.</p></section></>}
     {!['Overview','Trade journal','Trading accounts','Performance'].includes(page)&&<section className="panel coming-panel"><div className="coming-icon"><ShieldCheck size={23}/></div><h2>{page}</h2><p>This module is part of the platform build plan. Records will remain scoped to the selected trading environment.</p></section>}
    </section>
   </main>
   {showTrade&&<Modal title="Record a trade" onClose={()=>setShowTrade(false)}><form className="form-grid" onSubmit={saveTrade}>
-   <label>Account<select name="trading_account_id" required defaultValue=""><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Instrument<input name="symbol" placeholder="EURUSD" required maxLength={20}/></label><label>Direction<select name="direction"><option value="long">Long</option><option value="short">Short</option></select></label>
+   {(environment==='personal'||environment==='prop_firm')?<label>Account<select name="trading_account_id" required defaultValue=""><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>:<label>Testing workspace<select name="testing_workspace_id" required defaultValue=""><option value="" disabled>Select workspace</option>{workspaces.map(workspace=><option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>}<label>Instrument<input name="symbol" placeholder="EURUSD" required maxLength={20}/></label><label>Direction<select name="direction"><option value="long">Long</option><option value="short">Short</option></select></label>
    <label>Opened at<input name="opened_at" type="datetime-local" required defaultValue={new Date().toISOString().slice(0,16)}/></label><label>Entry price<input name="entry_price" type="number" step="any" min="0.00000001" required/></label>
    <label>Exit price <small>(leave blank if open)</small><input name="exit_price" type="number" step="any" min="0.00000001"/></label><label>Volume (lots)<input name="volume_lots" type="number" step="0.01" min="0.01" required/></label>
    <label>Net P&L <small>(from broker statement)</small><input name="net_pnl" type="number" step="any"/></label><label>Setup / strategy<input name="setup_name" placeholder="Breakout retest"/></label><label className="full-field">Notes<textarea name="notes" rows={3} placeholder="Trade rationale, context and execution notes…"/></label>
    <p className="form-hint full-field">Enter net P&L from your broker statement. No assumed pip value or contract size is used.</p>
    <div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>setShowTrade(false)}>Cancel</button><button className="button button-primary" type="submit">Save trade</button></div>
   </form></Modal>}
+  {showWorkspace&&<Modal title="Create testing workspace" onClose={()=>setShowWorkspace(false)}><form className="form-grid" onSubmit={saveWorkspace}><label className="full-field">Workspace name<input name="name" placeholder="EURUSD breakout study" required maxLength={100}/></label><label>Instrument<input name="instrument" placeholder="EURUSD"/></label><label>Strategy<input name="strategy_name" placeholder="Breakout retest"/></label><label>Starting balance<input name="starting_balance" type="number" min="0" step="any" defaultValue="0"/></label><label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option><option>JPY</option></select></label><div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>setShowWorkspace(false)}>Cancel</button><button type="submit" className="button button-primary">Save workspace</button></div></form></Modal>}
   {showAccount&&<Modal title="Add trading account" onClose={()=>setShowAccount(false)}><form className="form-grid" onSubmit={saveAccount}>
    <label className="full-field">Account name<input name="name" placeholder="Main live account" required maxLength={100}/></label><label>Broker<input name="broker" placeholder="Broker name"/></label>
    <label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option><option>JPY</option></select></label>
