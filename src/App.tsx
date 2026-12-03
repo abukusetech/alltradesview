@@ -124,7 +124,7 @@ export default function App() {
  async function refresh() {
   if(!supabase)return;
   const [t,a,w,j,p,tx,g,po,cert] = await Promise.all([
-   supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,trading_account_id,testing_workspace_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
    supabase.from('journals').select('id,title,content,mood,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
@@ -135,8 +135,8 @@ export default function App() {
    supabase.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false})
   ]);
   if(!t.error&&t.data)setTrades(t.data as Trade[]);
-  if(!a.error&&a.data)setAccounts(a.data as Account[]);
-  if(!w.error&&w.data)setWorkspaces(w.data as TestingWorkspace[]);
+  if(!a.error&&a.data){setAccounts(a.data as Account[]);if(!scopeId&&(environment==='personal'||environment==='prop_firm')&&a.data[0])setScopeId(a.data[0].id);}
+  if(!w.error&&w.data){setWorkspaces(w.data as TestingWorkspace[]);if(!scopeId&&(environment==='backtesting'||environment==='forward_testing')&&w.data[0])setScopeId(w.data[0].id);}
   if(!j.error&&j.data)setJournals(j.data as JournalEntry[]);
   if(!p.error&&p.data)setPropFirms(p.data as PropFirm[]);
   if(!tx.error&&tx.data)setTransactions(tx.data as FinancialTransaction[]);
