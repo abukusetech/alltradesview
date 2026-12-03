@@ -1,1 +1,0 @@
-export default {content:['./index.html','./src/**/*.{ts,tsx}'],theme:{extend:{colors:{brand:{purple:'#341C67',secondary:'#472F5B',light:'#C4AEF4',yellow:'#DCCE40'}}}},plugins:[]};
