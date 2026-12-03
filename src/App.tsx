@@ -231,9 +231,10 @@ export default function App() {
   const accountId=(environment==='personal'||environment==='prop_firm')?value('trading_account_id'):'';
   const workspaceId=(environment==='backtesting'||environment==='forward_testing')?value('testing_workspace_id'):'';
   const baseBalance=accountId?Number(accounts.find(a=>a.id===accountId)?.initial_balance||0):Number(workspaces.find(w=>w.id===workspaceId)?.starting_balance||0);
-  const priorTrades=trades.filter(t=>t.id!==editingTrade?.id&&(accountId?t.trading_account_id===accountId:t.testing_workspace_id===workspaceId));
+  const balanceAt=closedAt||openedAt;
+  const priorTrades=trades.filter(t=>t.id!==editingTrade?.id&&(accountId?t.trading_account_id===accountId:t.testing_workspace_id===workspaceId)&&t.closed_at&&new Date(t.closed_at)<=balanceAt);
   const priorPnl=priorTrades.reduce((sum,t)=>sum+Number(t.net_pnl||0),0);
-  const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
+  const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId&&new Date(tx.occurred_at)<=balanceAt).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
   const accountBalanceAfter=baseBalance+priorPnl+cashMoves+(net||0);
   const payload={
    user_id:session.user.id,environment,trading_account_id:accountId||null,testing_workspace_id:workspaceId||null,symbol,direction,
