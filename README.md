@@ -3,7 +3,7 @@
 Professional Forex Trading Journal & Performance Management Platform.
 
 ## Stack
-React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions, Lucide, Recharts and Zod.
+React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions and Lucide.
 
 ## Implemented foundation
 - Email/password registration, sign-in, password reset and password recovery.
