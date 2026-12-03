@@ -26,6 +26,7 @@ export default function App() {
  const [loading,setLoading] = useState(true);
  const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'>('signin');
  const [showAuth,setShowAuth] = useState(false);
+ const [recoveryMode,setRecoveryMode] = useState(false);
  const [authError,setAuthError] = useState('');
  const [busy,setBusy] = useState(false);
  const [environment,setEnvironment] = useState<Environment>('personal');
@@ -64,7 +65,7 @@ export default function App() {
   if (!supabase) { setLoading(false); return; }
   let active = true;
   supabase.auth.getSession().then(({data}) => { if(active){setSession(data.session);setLoading(false);} });
-  const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => setSession(next));
+  const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {setSession(next);if(event==='PASSWORD_RECOVERY')setRecoveryMode(true);});
   return () => { active=false; subscription.unsubscribe(); };
  },[]);
 
@@ -269,6 +270,7 @@ export default function App() {
  if(loading)return <div className="loading-screen"><div className="brand-mark">A</div><span>Loading ALLTRADESVIEW</span></div>;
  if(!session){const path=window.location.pathname;if(path!=='/'&&path!=='/index.html'&&!showAuth)return <PublicInfoPage path={path}/>;return showAuth?<AuthScreen mode={authMode} setMode={setAuthMode} onSubmit={authenticate} busy={busy} error={authError} onBack={()=>setShowAuth(false)}/>:<LandingPage onSignIn={()=>{setAuthMode('signin');setShowAuth(true);}} onSignUp={()=>{setAuthMode('signup');setShowAuth(true);}}/>;}
 
+ if(recoveryMode)return <PasswordRecoveryScreen onSubmit={async password=>{const {error:updateError}=await supabase!.auth.updateUser({password});if(updateError)setAuthError(updateError.message);else{setRecoveryMode(false);setAuthError('Password updated. You can now continue.');}}} error={authError}/>;
  const pageTitle=page==='Overview'?'Trading overview':page;
  return <div className="app-shell">
   <aside className={mobileNav?'sidebar open':'sidebar'}>
@@ -365,6 +367,12 @@ function PublicInfoPage({path}:{path:string}){
 }
 function PublicInfoHeader(){return <header className="public-header"><a className="brand brand-link" href="/"><div className="brand-mark">A</div><div><strong>ALLTRADESVIEW</strong><small>TRADING WORKSPACE</small></div></a><div className="public-actions"><a className="button button-secondary" href="/">Home</a><a className="button button-primary" href="/">Open workspace</a></div></header>}
 function PublicInfoFooter(){return <footer className="public-footer"><span>ALLTRADESVIEW · Trading recordkeeping software</span><div className="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/risk-disclosure">Risk disclosure</a><a href="/contact">Contact</a></div></footer>}
+
+
+function PasswordRecoveryScreen({onSubmit,error}:{onSubmit:(password:string)=>Promise<void>;error:string}){
+ const [password,setPassword]=useState('');const [confirm,setConfirm]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ return <div className="recovery-screen"><div className="brand-mark">A</div><form className="auth-form" onSubmit={async event=>{event.preventDefault();if(password.length<8){setMessage('Use at least 8 characters.');return;}if(password!==confirm){setMessage('Passwords do not match.');return;}setBusy(true);await onSubmit(password);setBusy(false);}}><div className="eyebrow">ACCOUNT SECURITY</div><h2>Choose a new password</h2><p>Use a strong password you do not use on other websites.</p><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} required/></label><label>Confirm new password<input type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} minLength={8} required/></label>{(message||error)&&<div className="auth-message">{message||error}</div>}<button className="button button-primary auth-submit" disabled={busy}>{busy?'Updating…':'Update password'}</button></form></div>;
+}
 
 function SetupScreen(){return <div className="setup-screen"><div className="brand-mark">A</div><h1>Connect your workspace</h1><p>Supabase settings are not configured for this build.</p><p className="setup-code">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in your environment, then restart.</p></div>}
 
