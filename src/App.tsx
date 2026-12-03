@@ -1,0 +1,182 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Activity, ArrowUpRight, BookOpen, BriefcaseBusiness, ChartNoAxesCombined, CircleHelp, ClipboardList, FlaskConical, LayoutDashboard, LogOut, Menu, Plus, Search, Settings, ShieldCheck, Target, Wallet, X } from 'lucide-react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase, supabaseConfigured } from './lib/supabase';
+import { summarizeTrades } from './lib/metrics';
+
+type Environment = 'personal' | 'prop_firm' | 'backtesting' | 'forward_testing';
+type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string; opened_at:string; entry_price:number; net_pnl:number|null; r_multiple:number|null; setup_name:string|null };
+type Account = { id:string; name:string; currency:string; initial_balance:number; environment:Environment };
+const environments:{id:Environment;label:string}[] = [{id:'personal',label:'Personal Trading'},{id:'prop_firm',label:'Prop Firm'},{id:'backtesting',label:'Backtesting'},{id:'forward_testing',label:'Forward Testing'}];
+const navigation = [{title:'Workspace',items:[['Overview',LayoutDashboard],['Trade journal',BookOpen],['Trading accounts',Wallet],['Performance',ChartNoAxesCombined]]},{title:'Management',items:[['Prop firms',BriefcaseBusiness],['Backtesting',FlaskConical],['Forward testing',Activity],['Financial records',ClipboardList],['Goals',Target]]},{title:'Resources',items:[['Settings',Settings],['Help & support',CircleHelp]]}] as const;
+const money = (value:number,currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(value);
+
+export default function App() {
+ const [session,setSession] = useState<Session|null>(null);
+ const [loading,setLoading] = useState(true);
+ const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'>('signin');
+ const [authError,setAuthError] = useState('');
+ const [busy,setBusy] = useState(false);
+ const [environment,setEnvironment] = useState<Environment>('personal');
+ const [page,setPage] = useState('Overview');
+ const [trades,setTrades] = useState<Trade[]>([]);
+ const [accounts,setAccounts] = useState<Account[]>([]);
+ const [error,setError] = useState('');
+ const [dataLoading,setDataLoading] = useState(false);
+ const [showTrade,setShowTrade] = useState(false);
+ const [showAccount,setShowAccount] = useState(false);
+ const [search,setSearch] = useState('');
+ const [mobileNav,setMobileNav] = useState(false);
+
+ useEffect(() => {
+  if (!supabase) { setLoading(false); return; }
+  let active = true;
+  supabase.auth.getSession().then(({data}) => { if(active){setSession(data.session);setLoading(false);} });
+  const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => setSession(next));
+  return () => { active=false; subscription.unsubscribe(); };
+ },[]);
+
+ useEffect(() => {
+  if (!session || !supabase) return;
+  let active = true;
+  setDataLoading(true); setError('');
+  Promise.all([
+   supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false})
+  ]).then(([tradeResult,accountResult]) => {
+   if(!active)return;
+   if(tradeResult.error || accountResult.error) setError(tradeResult.error?.message || accountResult.error?.message || 'Unable to load workspace data.');
+   else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);}
+   setDataLoading(false);
+  });
+  return () => {active=false;};
+ },[session,environment]);
+
+ const metrics = useMemo(() => summarizeTrades(trades),[trades]);
+ const filteredTrades = trades.filter(t => t.symbol.toLowerCase().includes(search.toLowerCase()));
+
+ async function authenticate(event:FormEvent<HTMLFormElement>) {
+  event.preventDefault(); if(!supabase)return; setBusy(true); setAuthError('');
+  const form = new FormData(event.currentTarget);
+  const email = String(form.get('email')||'');
+  const password = String(form.get('password')||'');
+  const result = authMode==='signup'
+   ? await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}})
+   : authMode==='reset'
+    ? await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin})
+    : await supabase.auth.signInWithPassword({email,password});
+  if(result.error) setAuthError(result.error.message);
+  else if(authMode==='signup') setAuthError('Check your email to verify your account.');
+  else if(authMode==='reset') setAuthError('If the address is registered, a password reset email has been sent.');
+  setBusy(false);
+ }
+
+ async function refresh() {
+  if(!supabase)return;
+  const [t,a] = await Promise.all([
+   supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,net_pnl,r_multiple,setup_name').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false)
+  ]);
+  if(!t.error&&t.data)setTrades(t.data as Trade[]);
+  if(!a.error&&a.data)setAccounts(a.data as Account[]);
+ }
+
+ async function saveTrade(event:FormEvent<HTMLFormElement>) {
+  event.preventDefault(); if(!supabase||!session)return;
+  const form=new FormData(event.currentTarget);
+  const entry=Number(form.get('entry_price'));
+  const exitText=String(form.get('exit_price')||'');
+  const exit=exitText?Number(exitText):null;
+  const lots=Number(form.get('volume_lots'));
+  const direction=String(form.get('direction')) as 'long'|'short';
+  const pnl=exit===null?null:(direction==='long'?exit-entry:entry-exit)*lots*100000;
+  const {error:insertError}=await supabase.from('trades').insert({
+   user_id:session.user.id,environment,symbol:String(form.get('symbol')).toUpperCase().trim(),direction,
+   status:exit===null?'open':'closed',opened_at:new Date(String(form.get('opened_at'))).toISOString(),
+   closed_at:exit===null?null:new Date().toISOString(),entry_price:entry,exit_price:exit,volume_lots:lots,
+   gross_pnl:pnl,net_pnl:pnl,setup_name:String(form.get('setup_name')||'').trim()||null,
+   notes:String(form.get('notes')||'').trim()||null
+  });
+  if(insertError){setError(insertError.message);return;}
+  setShowTrade(false);await refresh();
+ }
+
+ async function saveAccount(event:FormEvent<HTMLFormElement>) {
+  event.preventDefault();if(!supabase||!session)return;
+  const form=new FormData(event.currentTarget);
+  const {error:insertError}=await supabase.from('trading_accounts').insert({
+   user_id:session.user.id,environment,name:String(form.get('name')).trim(),broker:String(form.get('broker')||'').trim()||null,
+   currency:String(form.get('currency')||'USD').toUpperCase(),initial_balance:Number(form.get('initial_balance')||0),is_default:accounts.length===0
+  });
+  if(insertError){setError(insertError.message);return;}
+  setShowAccount(false);await refresh();
+ }
+
+ if(!supabaseConfigured)return <SetupScreen/>;
+ if(loading)return <div className="loading-screen"><div className="brand-mark">A</div><span>Loading ALLTRADESVIEW</span></div>;
+ if(!session)return <AuthScreen mode={authMode} setMode={setAuthMode} onSubmit={authenticate} busy={busy} error={authError}/>;
+
+ const pageTitle=page==='Overview'?'Trading overview':page;
+ return <div className="app-shell">
+  <aside className={mobileNav?'sidebar open':'sidebar'}>
+   <div className="brand"><div className="brand-mark">A</div><div><strong>ALLTRADESVIEW</strong><small>TRADING WORKSPACE</small></div><button className="icon-button close-nav" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
+   <div className="workspace-label">WORKSPACE</div>
+   <div className="environment-select"><span className="env-dot"/><select value={environment} onChange={e=>{setEnvironment(e.target.value as Environment);setPage('Overview');}}>{environments.map(env=><option value={env.id} key={env.id}>{env.label}</option>)}</select></div>
+   <nav>{navigation.map(group=><div className="nav-group" key={group.title}><p>{group.title}</p>{group.items.map(([label,Icon])=><button key={label} className={page===label?'nav-item active':'nav-item'} onClick={()=>{setPage(label);setMobileNav(false);}}><Icon size={17}/><span>{label}</span></button>)}</div>)}</nav>
+   <div className="sidebar-bottom"><div className="security-note"><ShieldCheck size={17}/><span>Your trading data is private and protected.</span></div><button className="profile-row" onClick={()=>supabase?.auth.signOut()}><div className="avatar">{(session.user.email||'T')[0].toUpperCase()}</div><div className="profile-copy"><b>{session.user.email?.split('@')[0]}</b><small>Personal workspace</small></div><LogOut size={16}/></button></div>
+  </aside>
+  <main className="main-area">
+   <header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <span>/</span> <b>{pageTitle}</b></div><div className="topbar-right"><span className="live-status"><i/> Synced workspace</span><button className="avatar top-avatar" onClick={()=>supabase?.auth.signOut()}>{(session.user.email||'T')[0].toUpperCase()}</button></div></header>
+   <section className="page-content">
+    <div className="page-heading"><div><div className="eyebrow">{environments.find(e=>e.id===environment)?.label.toUpperCase()}</div><h1>{pageTitle}</h1><p>{page==='Overview'?'A clear view of your trading activity and decision-making.':'Manage and review your '+page.toLowerCase()+' records.'}</p></div><div className="heading-actions"><button className="button button-secondary" onClick={()=>setShowAccount(true)}><Plus size={16}/> Add account</button><button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Record a trade</button></div></div>
+    {error&&<div className="alert error-alert">{error}<button onClick={()=>setError('')}><X size={15}/></button></div>}
+    {dataLoading&&<div className="inline-loading">Loading your records…</div>}
+    {page==='Overview'&&<><div className="metric-grid">
+      <Metric label="Net trading P&L" value={metrics.closed?money(metrics.netPnl,accounts[0]?.currency||'USD'):'—'} detail={metrics.closed+' closed trades'} icon={ChartNoAxesCombined}/>
+      <Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail={metrics.closed?metrics.wins+' wins · '+metrics.losses+' losses':'Calculated from closed trades'} icon={Target}/>
+      <Metric label="Profit factor" value={metrics.profitFactor===null?'—':metrics.profitFactor.toFixed(2)} detail="Gross profit ÷ gross loss" icon={Activity}/>
+      <Metric label="Trades recorded" value={String(trades.length)} detail={trades.filter(t=>t.status==='open').length+' currently open'} icon={BookOpen}/>
+     </div><div className="content-grid">
+      <section className="panel"><div className="panel-header"><div><h2>Recent trades</h2><p>Your latest recorded positions</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>View journal <ArrowUpRight size={15}/></button></div><TradeTable trades={trades.slice(0,6)} currency={accounts[0]?.currency||'USD'}/></section>
+      <section className="panel"><div className="panel-header"><div><h2>Trading accounts</h2><p>Accounts in this environment</p></div><button className="icon-button" onClick={()=>setShowAccount(true)}><Plus size={17}/></button></div>{accounts.length?<div className="account-list">{accounts.slice(0,5).map(account=><AccountRow account={account} key={account.id}/>)}</div>:<EmptyState title="No trading accounts yet" body="Create an account to organise trades and balances." action="Add an account" onClick={()=>setShowAccount(true)}/>}</section>
+     </div><section className="panel"><div className="panel-header"><div><h2>Trading journal</h2><p>Your recorded trades and reflections live here.</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>Open journal <ArrowUpRight size={15}/></button></div><EmptyState title="Build your trading record" body="Record a trade with its setup, execution and outcome. Your performance metrics update from saved records only." action="Record your first trade" onClick={()=>setShowTrade(true)}/></section></>}
+    {page==='Trade journal'&&<section className="panel"><div className="panel-header"><div><h2>Trade history</h2><p>Review positions in {environments.find(e=>e.id===environment)?.label.toLowerCase()}.</p></div><button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Add trade</button></div><div className="table-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)}/></div><span>{filteredTrades.length} records</span></div><TradeTable trades={filteredTrades} currency={accounts[0]?.currency||'USD'} detailed onDelete={async id=>{if(!supabase||!window.confirm('Permanently delete this trade?'))return;const {error:e}=await supabase.from('trades').delete().eq('id',id);if(e)setError(e.message);else await refresh();}}/></section>}
+    {page==='Trading accounts'&&<section className="panel"><div className="panel-header"><div><h2>Accounts</h2><p>Track starting balances and group trades by account.</p></div><button className="button button-primary" onClick={()=>setShowAccount(true)}><Plus size={16}/> New account</button></div>{accounts.length?<div className="account-list large">{accounts.map(account=><AccountRow account={account} key={account.id}/>)}</div>:<EmptyState title="No accounts created" body="Add your first account to organise trading activity." action="Create account" onClick={()=>setShowAccount(true)}/>}</section>}
+    {page==='Performance'&&<><div className="metric-grid"><Metric label="Closed trades" value={String(metrics.closed)} detail="Completed positions" icon={BookOpen}/><Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail="Winning trades / closed trades" icon={Target}/><Metric label="Net P&L" value={metrics.closed?money(metrics.netPnl,accounts[0]?.currency||'USD'):'—'} detail="Recorded trade outcomes" icon={ChartNoAxesCombined}/><Metric label="Average R" value={metrics.averageR===null?'—':metrics.averageR.toFixed(2)+'R'} detail="Average recorded R multiple" icon={Activity}/></div><section className="panel"><h2>Performance calculations</h2><p className="muted-copy">Metrics are calculated only from closed trades in the selected environment. No sample figures are displayed.</p></section></>}
+    {!['Overview','Trade journal','Trading accounts','Performance'].includes(page)&&<section className="panel coming-panel"><div className="coming-icon"><ShieldCheck size={23}/></div><h2>{page}</h2><p>This module is part of the platform build plan. Records will remain scoped to the selected trading environment.</p></section>}
+   </section>
+  </main>
+  {showTrade&&<Modal title="Record a trade" onClose={()=>setShowTrade(false)}><form className="form-grid" onSubmit={saveTrade}>
+   <label>Instrument<input name="symbol" placeholder="EURUSD" required maxLength={20}/></label><label>Direction<select name="direction"><option value="long">Long</option><option value="short">Short</option></select></label>
+   <label>Opened at<input name="opened_at" type="datetime-local" required defaultValue={new Date().toISOString().slice(0,16)}/></label><label>Entry price<input name="entry_price" type="number" step="any" min="0.00000001" required/></label>
+   <label>Exit price <small>(leave blank if open)</small><input name="exit_price" type="number" step="any" min="0.00000001"/></label><label>Volume (lots)<input name="volume_lots" type="number" step="0.01" min="0.01" required/></label>
+   <label>Setup / strategy<input name="setup_name" placeholder="Breakout retest"/></label><label className="full-field">Notes<textarea name="notes" rows={3} placeholder="Trade rationale, context and execution notes…"/></label>
+   <p className="form-hint full-field">P&L uses a simplified contract calculation. Confirm instrument contract size and currency conversion before using it for financial reporting.</p>
+   <div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>setShowTrade(false)}>Cancel</button><button className="button button-primary" type="submit">Save trade</button></div>
+  </form></Modal>}
+  {showAccount&&<Modal title="Add trading account" onClose={()=>setShowAccount(false)}><form className="form-grid" onSubmit={saveAccount}>
+   <label className="full-field">Account name<input name="name" placeholder="Main live account" required maxLength={100}/></label><label>Broker<input name="broker" placeholder="Broker name"/></label>
+   <label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option><option>JPY</option></select></label>
+   <label className="full-field">Starting balance<input name="initial_balance" type="number" min="0" step="any" defaultValue="0" required/></label>
+   <div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>setShowAccount(false)}>Cancel</button><button type="submit" className="button button-primary">Save account</button></div>
+  </form></Modal>}
+ </div>;
+}
+
+function SetupScreen(){return <div className="setup-screen"><div className="brand-mark">A</div><h1>Connect your workspace</h1><p>Supabase settings are not configured for this build.</p><p className="setup-code">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in your environment, then restart.</p></div>}
+
+function AuthScreen({mode,setMode,onSubmit,busy,error}:{mode:'signin'|'signup'|'reset';setMode:(mode:'signin'|'signup'|'reset')=>void;onSubmit:(event:FormEvent<HTMLFormElement>)=>void;busy:boolean;error:string}){
+ return <div className="auth-layout"><section className="auth-brand-panel"><div className="brand light-brand"><div className="brand-mark">A</div><div><strong>ALLTRADESVIEW</strong><small>TRADING WORKSPACE</small></div></div><div className="auth-pitch"><div className="eyebrow">THE TRADER'S RECORD</div><h1>Make every trade<br/>count for something.</h1><p>A structured space to record decisions, understand performance and build consistency over time.</p><div className="auth-proof"><span><ShieldCheck size={17}/> Private by design</span><span><ChartNoAxesCombined size={17}/> Performance from your data</span></div></div><div className="auth-footer">A disciplined approach to trading performance.</div></section><section className="auth-form-panel"><form className="auth-form" onSubmit={onSubmit}><div className="eyebrow">WELCOME TO ALLTRADESVIEW</div><h2>{mode==='signup'?'Create your account':mode==='reset'?'Reset your password':'Sign in to your workspace'}</h2><p>{mode==='signup'?'Start building a clear record of your trading.':mode==='reset'?'We will send you a secure password reset link.':'Continue where your trading process left off.'}</p><label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required/></label>{mode!=='reset'&&<label>Password<input name="password" type="password" minLength={8} autoComplete={mode==='signup'?'new-password':'current-password'} placeholder="At least 8 characters" required/></label>}{error&&<div className="auth-message">{error}</div>}<button className="button button-primary auth-submit" type="submit" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Sign in'}</button>{mode==='signin'&&<button type="button" className="auth-link right-link" onClick={()=>setMode('reset')}>Forgot password?</button>}<div className="auth-switch">{mode==='signup'?'Already have an account?':mode==='reset'?'Remembered your password?':"Don't have an account?"} <button type="button" onClick={()=>setMode('signin')}>Sign in</button>{mode==='signin'&&<button type="button" className="create-link" onClick={()=>setMode('signup')}>Create account</button>}</div><small className="legal-note">Trading involves financial risk. Use this journal as a recordkeeping tool.</small></form></section></div>;
+}
+
+function Metric({label,value,detail,icon:Icon}:{label:string;value:string;detail:string;icon:typeof Activity}){return <div className="metric-card"><div className="metric-top"><span>{label}</span><div className="metric-icon"><Icon size={18}/></div></div><strong>{value}</strong><small>{detail}</small></div>}
+
+function TradeTable({trades,currency,detailed=false,onDelete}:{trades:Trade[];currency:string;detailed?:boolean;onDelete?:(id:string)=>void}){
+ if(!trades.length)return <div className="table-empty"><div className="empty-symbol"><BookOpen size={20}/></div><b>No trades recorded yet</b><p>Saved positions will appear here with their actual outcomes.</p></div>;
+ return <div className="table-wrap"><table><thead><tr><th>Instrument</th><th>Direction</th><th>Opened</th><th>Entry</th><th>Status</th><th className="align-right">Net P&L</th>{detailed&&<th/>}</tr></thead><tbody>{trades.map(trade=><tr key={trade.id}><td><b>{trade.symbol}</b><small>{trade.setup_name||'—'}</small></td><td><span className={trade.direction==='long'?'direction long':'direction short'}>{trade.direction}</span></td><td>{new Date(trade.opened_at).toLocaleDateString()}</td><td>{trade.entry_price}</td><td><span className={trade.status==='open'?'status open':'status closed'}>{trade.status}</span></td><td className="align-right"><b className={trade.net_pnl===null?'':trade.net_pnl>=0?'positive':'negative'}>{trade.net_pnl===null?'—':money(trade.net_pnl,currency)}</b></td>{detailed&&<td><button className="icon-button delete-button" title="Delete trade" onClick={()=>onDelete?.(trade.id)}><X size={15}/></button></td>}</tr>)}</tbody></table></div>;
+}
+
+function AccountRow({account}:{account:Account}){return <div className="account-item"><div className="account-icon"><Wallet size={17}/></div><div className="account-info"><b>{account.name}</b><small>{account.currency} · Starting balance</small></div><strong>{money(account.initial_balance,account.currency)}</strong></div>}
+function EmptyState({title,body,action,onClick}:{title:string;body:string;action?:string;onClick?:()=>void}){return <div className="empty-state"><b>{title}</b><p>{body}</p>{action&&<button className="text-button" onClick={onClick}>{action} <ArrowUpRight size={15}/></button>}</div>}
+function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section className="modal"><div className="modal-header"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={18}/></button></div>{children}</section></div>}
