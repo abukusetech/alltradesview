@@ -10,7 +10,7 @@ type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string
 type TradeAttachment = {id:string;trade_id:string|null;journal_id:string|null;storage_path:string;file_name:string;content_type:string|null};
 type Account = { id:string; name:string; currency:string; initial_balance:number; environment:Environment; broker:string|null };
 type TestingWorkspace = {id:string;name:string;environment:Environment;instrument:string|null;strategy_name:string|null;starting_balance:number;currency:string};
-type JournalEntry = {id:string;title:string;content:string;mood:string|null;confidence_score:number|null;discipline_score:number|null;created_at:string};
+type JournalEntry = {id:string;trade_id:string|null;title:string;content:string;mood:string|null;confidence_score:number|null;discipline_score:number|null;created_at:string};
 type PropFirm = {id:string;trading_account_id:string|null;firm_name:string;program_name:string|null;account_size:number;currency:string;phase:string|null;profit_target:number|null;daily_loss_limit:number|null;max_loss_limit:number|null};
 type FinancialTransaction = {id:string;trading_account_id:string|null;transaction_type:string;amount:number;currency:string;occurred_at:string;description:string|null};
 type TradingGoal = {id:string;title:string;metric:string;target_value:number;starts_on:string|null;ends_on:string|null;is_completed:boolean};
@@ -115,7 +115,7 @@ export default function App() {
    supabase.from('trade_attachments').select('id,trade_id,journal_id,storage_path,file_name,content_type').not('trade_id','is',null).order('created_at',{ascending:false}),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment).order('created_at',{ascending:false}),
-   supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
+   supabase.from('journals').select('id,trade_id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
    supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit').order('created_at',{ascending:false}),
    supabase.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
    supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
@@ -172,7 +172,7 @@ export default function App() {
    supabase.from('trade_attachments').select('id,trade_id,journal_id,storage_path,file_name,content_type').not('trade_id','is',null).order('created_at',{ascending:false}),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
-   supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
+   supabase.from('journals').select('id,trade_id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
    supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit').order('created_at',{ascending:false}),
    supabase.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
    supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
@@ -428,7 +428,7 @@ export default function App() {
  async function saveJournal(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();if(!supabase||!session)return;
   const form=new FormData(event.currentTarget);
-  const payload={title:String(form.get('title')).trim(),content:String(form.get('content')||'').trim(),mood:String(form.get('mood')||'').trim()||null,confidence_score:form.get('confidence_score')?Number(form.get('confidence_score')):null,discipline_score:form.get('discipline_score')?Number(form.get('discipline_score')):null};
+  const payload={trade_id:String(form.get('trade_id')||'')||null,title:String(form.get('title')).trim(),content:String(form.get('content')||'').trim(),mood:String(form.get('mood')||'').trim()||null,confidence_score:form.get('confidence_score')?Number(form.get('confidence_score')):null,discipline_score:form.get('discipline_score')?Number(form.get('discipline_score')):null};
   const result=editingJournal?await supabase.from('journals').update(payload).eq('id',editingJournal.id):await supabase.from('journals').insert({...payload,user_id:session.user.id,environment});
   if(result.error){setError(result.error.message);return;}
   setShowJournal(false);setEditingJournal(null);await refresh();
