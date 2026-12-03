@@ -46,3 +46,44 @@
 
 
 .profile-photo-control{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.profile-photo-control img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}.profile-photo-control input{max-width:100%;font-size:11px}
+
+
+/* ALLTRADESVIEW workspace polish and functional theme */
+.environment-select{background:linear-gradient(135deg,#f8f5fc,#fff);border-color:#ded5eb;box-shadow:0 3px 12px #341c670b}
+.environment-select select{font-size:12px;letter-spacing:.01em}
+.scope-select{min-width:190px;height:42px;padding:0 36px 0 13px;border-color:#dcd4e8;background-color:#fff;font-weight:700;box-shadow:0 3px 12px #341c670b}
+.profile-menu-wrap{position:relative}
+.top-avatar{overflow:hidden;display:grid;place-items:center;padding:0}
+.top-avatar img,.profile-row .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.profile-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:60;width:230px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 14px 40px #1a102a24}
+.profile-menu-heading{display:flex;flex-direction:column;gap:4px;padding:10px 11px 12px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.profile-menu-heading b{font-size:12px;color:#30273a}
+.profile-menu-heading small{font-size:10px;color:#8b8491;overflow-wrap:anywhere}
+.profile-menu>button{width:100%;text-align:left;border:0;background:transparent;padding:10px 11px;border-radius:5px;font-size:11px;color:#51485a}
+.profile-menu>button:hover{background:#f2eff7;color:var(--purple)}
+.profile-menu>button.profile-menu-signout{color:#a74742}
+.certificate-thumbnail{width:54px;height:64px;flex:none;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:5px;background:#f6f3fa}
+.certificate-thumbnail img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-placeholder{display:grid;place-items:center}
+html[data-theme="dark"]{color-scheme:dark;--line:#342b43;--muted:#b4aabd;background:#17131f;color:#eee8f5}
+html[data-theme="dark"] body{background:#17131f;color:#eee8f5}
+html[data-theme="dark"] .app-shell,html[data-theme="dark"] .main-area{background:#17131f}
+html[data-theme="dark"] .sidebar,html[data-theme="dark"] .topbar,html[data-theme="dark"] .panel,html[data-theme="dark"] .metric-card,html[data-theme="dark"] .profile-menu,html[data-theme="dark"] .modal{background:#211b2c;color:#eee8f5;border-color:#3a3049}
+html[data-theme="dark"] .brand strong,html[data-theme="dark"] .page-heading h1,html[data-theme="dark"] .panel-header h2,html[data-theme="dark"] .modal-header h2,html[data-theme="dark"] .metric-card>strong,html[data-theme="dark"] td b,html[data-theme="dark"] .account-info b,html[data-theme="dark"] .certificate-copy b,html[data-theme="dark"] .profile-menu-heading b{color:#f2ecfa}
+html[data-theme="dark"] .page-heading p,html[data-theme="dark"] .panel-header p,html[data-theme="dark"] .breadcrumb,html[data-theme="dark"] .breadcrumb b,html[data-theme="dark"] td,html[data-theme="dark"] th,html[data-theme="dark"] .metric-top,html[data-theme="dark"] .metric-card>small,html[data-theme="dark"] .account-info small,html[data-theme="dark"] .certificate-copy small{color:#b9afc5}
+html[data-theme="dark"] .nav-item{color:#c4b9d0}
+html[data-theme="dark"] .nav-item.active{background:#3a2b50;color:#d8c4ff}
+html[data-theme="dark"] .nav-item.active svg{color:#d8c4ff}
+html[data-theme="dark"] .profile-row,html[data-theme="dark"] .environment-select,html[data-theme="dark"] .scope-select,html[data-theme="dark"] .button-secondary,html[data-theme="dark"] .status-select{background:#292235;color:#eee8f5;border-color:#443953}
+html[data-theme="dark"] .form-grid input,html[data-theme="dark"] .form-grid select,html[data-theme="dark"] .form-grid textarea,html[data-theme="dark"] .search-field,html[data-theme="dark"] .profile-menu>button{background:#292235;color:#eee8f5;border-color:#443953}
+html[data-theme="dark"] .form-grid label,html[data-theme="dark"] .profile-copy b,html[data-theme="dark"] .profile-menu>button{color:#d9cfe4}
+html[data-theme="dark"] td,html[data-theme="dark"] th,html[data-theme="dark"] .account-item,html[data-theme="dark"] .journal-list article{border-color:#3a3049}
+html[data-theme="dark"] .metric-icon,html[data-theme="dark"] .account-icon,html[data-theme="dark"] .certificate-icon,html[data-theme="dark"] .certificate-thumbnail{background:#332744;color:#d8c4ff;border-color:#4a3c5d}
+html[data-theme="dark"] .risk-results{background:#292235}
+html[data-theme="dark"] .profile-menu>button:hover{background:#3a2b50}
+html[data-theme="dark"] .button-primary{background:#6847a0}
+html[data-theme="dark"] .button-primary:hover{background:#7655ad}
+html[data-theme="dark"] .table-empty,html[data-theme="dark"] .empty-state,html[data-theme="dark"] .coming-panel{color:#c4b9d0}
+html[data-theme="dark"] .environment-select select{color:#eee8f5}
+html[data-theme="dark"] .modal-backdrop{background:#08060dbb}
+@media(prefers-color-scheme:dark){html[data-theme="system"] body{background:#17131f;color:#eee8f5}html[data-theme="system"] .app-shell,html[data-theme="system"] .main-area{background:#17131f}html[data-theme="system"] .sidebar,html[data-theme="system"] .topbar,html[data-theme="system"] .panel,html[data-theme="system"] .metric-card,html[data-theme="system"] .profile-menu,html[data-theme="system"] .modal{background:#211b2c;color:#eee8f5;border-color:#3a3049}html[data-theme="system"] .page-heading h1,html[data-theme="system"] .panel-header h2,html[data-theme="system"] .metric-card>strong{color:#f2ecfa}}
