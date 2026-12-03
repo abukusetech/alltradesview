@@ -29,10 +29,10 @@ Project schema and policies are tracked in supabase/migrations. Every exposed pu
 Copy .env.example to .env.local and set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY from the Supabase project. Never put a service-role key in the browser. Then run npm install and npm run dev.
 
 ## Quality checks
-Run npm run typecheck, npm test, npm run lint and npm run build. GitHub Actions currently runs dependency installation, TypeScript checks and a production Vite build on the development branch.
+Run npm run typecheck, npm test, npm run lint and npm run build. GitHub Actions installs and audits dependencies, runs ESLint, TypeScript checks, unit tests and a production Vite build on the development branch. A lockfile is committed after successful verification.
 
 ## Brand
 Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual direction will be refined against the user's reference screenshots when provided.
 
 ## Remaining launch work
-Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
+Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, sitemap generation after the production domain is known, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
