@@ -251,7 +251,7 @@ export default function App() {
   const form=new FormData(event.currentTarget);
   const firmName=String(form.get('firm_name')).trim();const program=String(form.get('program_name')||'').trim()||null;
   const size=Number(form.get('account_size'));const currency=String(form.get('currency')||'USD').toUpperCase();
-  const {data:account,error:accountError}=await supabase.from('trading_accounts').insert({user_id:session.user.id,environment:'prop_firm',name:firmName+(program?' · '+program:''),currency,initial_balance:size,is_default:propFirms.length===0}).select('id').single();
+  const {data:account,error:accountError}=await supabase.from('trading_accounts').insert({user_id:session.user.id,environment:'prop_firm',name:firmName+(program?' · '+program:''),currency,initial_balance:size,is_default:false}).select('id').single();
   if(accountError||!account){setError(accountError?.message||'Could not create linked trading account.');return;}
   const {error:firmError}=await supabase.from('prop_firm_accounts').insert({user_id:session.user.id,trading_account_id:account.id,firm_name:firmName,program_name:program,account_size:size,currency,phase:String(form.get('phase')||'').trim()||null,profit_target:form.get('profit_target')?Number(form.get('profit_target')):null,daily_loss_limit:form.get('daily_loss_limit')?Number(form.get('daily_loss_limit')):null,max_loss_limit:form.get('max_loss_limit')?Number(form.get('max_loss_limit')):null});
   if(firmError){await supabase.from('trading_accounts').delete().eq('id',account.id);setError(firmError.message);return;}
