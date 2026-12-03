@@ -27,7 +27,7 @@ Project schema and policies are tracked in supabase/migrations. Every exposed pu
 Copy .env.example to .env.local and set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY from the Supabase project. Never put a service-role key in the browser. Then run npm install and npm run dev.
 
 ## Quality checks
-Run npm run typecheck, npm run lint and npm run build. GitHub Actions currently runs dependency installation, TypeScript checks and a production Vite build on the development branch.
+Run npm run typecheck, npm test, npm run lint and npm run build. GitHub Actions currently runs dependency installation, TypeScript checks and a production Vite build on the development branch.
 
 ## Brand
 Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual direction will be refined against the user's reference screenshots when provided.
