@@ -153,10 +153,11 @@ export default function App() {
   const exit=exitText?Number(exitText):null;
   const lots=Number(form.get('volume_lots'));
   const direction=String(form.get('direction')) as 'long'|'short';
+  const status: 'open'|'closed' = exit===null?'open':'closed';
   const pnlText=String(form.get('net_pnl')||''); const pnl=pnlText?Number(pnlText):null;
   const payload={
    user_id:session.user.id,environment,trading_account_id:(environment==='personal'||environment==='prop_firm')?String(form.get('trading_account_id')||''):null,testing_workspace_id:(environment==='backtesting'||environment==='forward_testing')?String(form.get('testing_workspace_id')||''):null,symbol:String(form.get('symbol')).toUpperCase().trim(),direction,
-   status:exit===null?'open':'closed',opened_at:new Date(String(form.get('opened_at'))).toISOString(),
+   status,opened_at:new Date(String(form.get('opened_at'))).toISOString(),
    closed_at:exit===null?null:new Date().toISOString(),entry_price:entry,exit_price:exit,volume_lots:lots,
    gross_pnl:pnl,net_pnl:pnl,r_multiple:form.get('r_multiple')?Number(form.get('r_multiple')):null,setup_name:String(form.get('setup_name')||'').trim()||null,
    notes:String(form.get('notes')||'').trim()||null
