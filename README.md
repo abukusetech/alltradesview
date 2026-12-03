@@ -16,7 +16,7 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Prop firm account records, rule management, challenge phases and payout tracking with status updates.
 - Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys, with strategy-level performance summaries.
 - Separate backtesting and forward-testing workspace management with independent trade and performance scopes.
-- Automatic creation of a default personal trading account after successful registration.
+- Automatic creation of a default personal trading account, user preferences and a free subscription record after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
 - Certificates uploaded to private storage, signed file access and delete.
 - Environment-specific trading goals with progress indicators for recorded trades, win rate, P&L, journal entries and drawdown.
