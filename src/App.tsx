@@ -16,6 +16,10 @@ type TradingGoal = {id:string;title:string;metric:string;target_value:number;sta
 type Payout = {id:string;prop_firm_account_id:string|null;amount:number;currency:string;status:'pending'|'approved'|'rejected'|'paid';requested_at:string;paid_at:string|null;reference:string|null};
 type Certificate = {id:string;title:string;issuer:string|null;issued_at:string|null;storage_path:string|null;notes:string|null};
 type SupportRequest = {id:string;subject:string;message:string;status:string;priority:string;created_at:string};
+type AdminProfile = {id:string;display_name:string|null;base_currency:string;created_at:string};
+type AdminSubscription = {id:string;user_id:string;plan_key:string;status:string;current_period_end:string|null};
+type AdminTicket = {id:string;user_id:string;subject:string;status:string;priority:string;created_at:string};
+type AdminActivity = {id:string;user_id:string|null;action:string;resource_type:string|null;created_at:string};
 type Profile = {display_name:string|null;timezone:string;base_currency:string};
 type Preferences = {default_risk_percent:number|null;default_lot_size:number|null;preferred_session:string|null;theme:string;notifications_enabled:boolean};
 const environments:{id:Environment;label:string}[] = [{id:'personal',label:'Personal Trading'},{id:'prop_firm',label:'Prop Firm'},{id:'backtesting',label:'Backtesting'},{id:'forward_testing',label:'Forward Testing'}];
@@ -24,7 +28,14 @@ const money = (value:number,currency='USD') => new Intl.NumberFormat(undefined,{
 
 export default function App() {
  const [session,setSession] = useState<Session|null>(null);
+ const [isAdmin,setIsAdmin] = useState(false);
  const [loading,setLoading] = useState(true);
+ useEffect(()=>{
+  if(!supabase||!session){setIsAdmin(false);return;}
+  let active=true;
+  supabase.from('user_roles').select('role').eq('user_id',session.user.id).then(({data,error:roleError})=>{if(active&&!roleError)setIsAdmin((data||[]).some(row=>row.role==='admin'));});
+  return()=>{active=false;};
+ },[session]);
  const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'>('signin');
  const [showAuth,setShowAuth] = useState(false);
  const [recoveryMode,setRecoveryMode] = useState(false);
@@ -359,6 +370,7 @@ export default function App() {
    <div className="workspace-label">WORKSPACE</div>
    <div className="environment-select"><span className="env-dot"/><select value={environment} onChange={e=>{setEnvironment(e.target.value as Environment);setScopeId('');setPage('Overview');}}>{environments.map(env=><option value={env.id} key={env.id}>{env.label}</option>)}</select></div>
    <nav>{navigation.map(group=><div className="nav-group" key={group.title}><p>{group.title}</p>{group.items.map(([label,Icon])=><button key={label} className={page===label?'nav-item active':'nav-item'} onClick={()=>{setPage(label);setMobileNav(false);}}><Icon size={17}/><span>{label}</span></button>)}</div>)}</nav>
+   {isAdmin&&<div className="nav-group admin-nav"><p>ADMINISTRATION</p><button className={page==='Admin'?'nav-item active':'nav-item'} onClick={()=>{setPage('Admin');setMobileNav(false);}}><ShieldCheck size={17}/><span>Admin console</span></button></div>}
    <div className="sidebar-bottom"><div className="security-note"><ShieldCheck size={17}/><span>Your trading data is private and protected.</span></div><button className="profile-row" onClick={()=>supabase?.auth.signOut()}><div className="avatar">{(session.user.email||'T')[0].toUpperCase()}</div><div className="profile-copy"><b>{session.user.email?.split('@')[0]}</b><small>Personal workspace</small></div><LogOut size={16}/></button></div>
   </aside>
   <main className="main-area">
@@ -367,7 +379,7 @@ export default function App() {
     <div className="page-heading"><div><div className="eyebrow">{environments.find(e=>e.id===environment)?.label.toUpperCase()}</div><h1>{pageTitle}</h1><p>{page==='Overview'?'A clear view of your trading activity and decision-making.':'Manage and review your '+page.toLowerCase()+' records.'}</p></div><div className="heading-actions">{scopeOptions.length>0&&<select className="scope-select" value={scopeId} onChange={e=>setScopeId(e.target.value)} aria-label="Select account or testing workspace">{scopeOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select>}{(environment==='personal'||environment==='prop_firm')&&<button className="button button-secondary" onClick={()=>setShowAccount(true)}><Plus size={16}/> Add account</button>}{(environment==='backtesting'||environment==='forward_testing')&&<button className="button button-secondary" onClick={()=>setShowWorkspace(true)}><Plus size={16}/> Add workspace</button>}{((environment==='personal'||environment==='prop_firm')?accounts.length>0:workspaces.length>0)&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Record a trade</button>}</div></div>
     {error&&<div className="alert error-alert">{error}<button onClick={()=>setError('')}><X size={15}/></button></div>}
     {dataLoading&&<div className="inline-loading">Loading your records…</div>}
-    {page==='Overview'&&<><div className="metric-grid">
+    {page==='Admin'&&isAdmin?<AdminConsole/>:page==='Admin'?<EmptyState title="Administrator access required" body="This account does not have an administrator role."/>:page==='Overview'&&<><div className="metric-grid">
       <Metric label="Net trading P&L" value={metrics.closed?money(metrics.netPnl,accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD'):'—'} detail={metrics.closed+' closed trades'} icon={ChartNoAxesCombined}/>
       <Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail={metrics.closed?metrics.wins+' wins · '+metrics.losses+' losses':'Calculated from closed trades'} icon={Target}/>
       <Metric label="Profit factor" value={metrics.profitFactor===null?'—':metrics.profitFactor.toFixed(2)} detail="Gross profit ÷ gross loss" icon={Activity}/>
@@ -428,6 +440,28 @@ function LandingPage({onSignIn,onSignUp}:{onSignIn:()=>void;onSignUp:()=>void}){
  </div>;
 }
 
+
+
+function AdminConsole(){
+ const [profiles,setProfiles]=useState<AdminProfile[]>([]);
+ const [subscriptions,setSubscriptions]=useState<AdminSubscription[]>([]);
+ const [tickets,setTickets]=useState<AdminTicket[]>([]);
+ const [activity,setActivity]=useState<AdminActivity[]>([]);
+ const [error,setError]=useState('');
+ useEffect(()=>{
+  if(!supabase)return;let active=true;
+  Promise.all([
+   supabase.from('profiles').select('id,display_name,base_currency,created_at').order('created_at',{ascending:false}).limit(200),
+   supabase.from('subscriptions').select('id,user_id,plan_key,status,current_period_end').order('created_at',{ascending:false}).limit(200),
+   supabase.from('support_requests').select('id,user_id,subject,status,priority,created_at').order('created_at',{ascending:false}).limit(100),
+   supabase.from('activity_logs').select('id,user_id,action,resource_type,created_at').order('created_at',{ascending:false}).limit(100)
+  ]).then(([p,s,t,a])=>{if(!active)return;if(p.error||s.error||t.error||a.error){setError(p.error?.message||s.error?.message||t.error?.message||a.error?.message||'Unable to load admin records.');return;}setProfiles((p.data||[]) as AdminProfile[]);setSubscriptions((s.data||[]) as AdminSubscription[]);setTickets((t.data||[]) as AdminTicket[]);setActivity((a.data||[]) as AdminActivity[]);});
+  return()=>{active=false;};
+ },[]);
+ async function updateTicket(id:string,status:string){if(!supabase)return;const {error:e}=await supabase.from('support_requests').update({status}).eq('id',id);if(e)setError(e.message);else setTickets(items=>items.map(item=>item.id===id?{...item,status}:item));}
+ async function updateSubscription(id:string,status:string){if(!supabase)return;const {error:e}=await supabase.from('subscriptions').update({status}).eq('id',id);if(e)setError(e.message);else setSubscriptions(items=>items.map(item=>item.id===id?{...item,status}:item));}
+ return <><div className="metric-grid"><Metric label="Registered profiles" value={String(profiles.length)} detail="Profiles available to administrators" icon={Users}/><Metric label="Subscription records" value={String(subscriptions.length)} detail="Billing records" icon={Wallet}/><Metric label="Open support requests" value={String(tickets.filter(t=>t.status==='open'||t.status==='in_progress').length)} detail="Requests awaiting resolution" icon={CircleHelp}/><Metric label="Activity events" value={String(activity.length)} detail="Latest recorded events" icon={Activity}/></div>{error&&<div className="error-banner">{error}</div>}<section className="panel"><div className="panel-header"><div><h2>User management</h2><p>Profile records. Authentication email addresses are not exposed in this view.</p></div></div>{profiles.length?<div className="table-wrap"><table><thead><tr><th>User ID</th><th>Display name</th><th>Currency</th><th>Joined</th><th>Plan</th></tr></thead><tbody>{profiles.map(profile=>{const sub=subscriptions.find(item=>item.user_id===profile.id);return <tr key={profile.id}><td>{profile.id.slice(0,8)}…</td><td>{profile.display_name||'—'}</td><td>{profile.base_currency}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td><td>{sub?.plan_key||'free'} · {sub?.status||'no billing record'}</td></tr>;})}</tbody></table></div>:<EmptyState title="No user profiles" body="Registered user profiles will appear here."/>}</section><section className="panel"><div className="panel-header"><div><h2>Support queue</h2><p>Review and update user-submitted requests.</p></div></div>{tickets.length?<div className="support-list">{tickets.map(ticket=><article key={ticket.id}><div><b>{ticket.subject}</b><p>User {ticket.user_id.slice(0,8)}… · {ticket.priority}</p><small>{new Date(ticket.created_at).toLocaleString()}</small></div><select className="status-select" value={ticket.status} onChange={event=>void updateTicket(ticket.id,event.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_on_user">Waiting on user</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></article>)}</div>:<EmptyState title="No support requests" body="New support requests will appear here."/>}</section><section className="panel"><div className="panel-header"><div><h2>Subscriptions</h2><p>Subscription records can be reviewed and status can be adjusted. Billing provider integration is not connected.</p></div></div>{subscriptions.length?<div className="table-wrap"><table><thead><tr><th>User ID</th><th>Plan</th><th>Status</th><th>Period end</th></tr></thead><tbody>{subscriptions.map(sub=><tr key={sub.id}><td>{sub.user_id.slice(0,8)}…</td><td>{sub.plan_key}</td><td><select className="status-select" value={sub.status} onChange={event=>void updateSubscription(sub.id,event.target.value)}><option value="trialing">Trialing</option><option value="active">Active</option><option value="past_due">Past due</option><option value="cancelled">Cancelled</option><option value="inactive">Inactive</option></select></td><td>{sub.current_period_end?new Date(sub.current_period_end).toLocaleDateString():'—'}</td></tr>)}</tbody></table></div>:<EmptyState title="No subscriptions" body="Subscription records will appear when billing integration is configured."/>}</section><section className="panel"><div className="panel-header"><div><h2>Activity log</h2><p>Server-recorded application events.</p></div></div>{activity.length?<div className="activity-list">{activity.map(event=><article key={event.id}><b>{event.action}</b><span>{event.resource_type||'System'} · {event.user_id?event.user_id.slice(0,8)+'…':'System'}</span><time>{new Date(event.created_at).toLocaleString()}</time></article>)}</div>:<EmptyState title="No activity events" body="Trusted server-side activity capture is not connected yet."/>}</section></>;
+}
 
 function PublicInfoPage({path}:{path:string}){
  const slug=path.replace(/^\/+|\/+$/g,'');
