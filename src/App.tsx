@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Activity, ArrowUpRight, BookOpen, BriefcaseBusiness, ChartNoAxesCombined, CircleHelp, ClipboardList, FlaskConical, LayoutDashboard, LogOut, Menu, Plus, Search, Settings, ShieldCheck, Target, Wallet, X } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from './lib/supabase';
@@ -179,4 +179,4 @@ function TradeTable({trades,currency,detailed=false,onDelete}:{trades:Trade[];cu
 
 function AccountRow({account}:{account:Account}){return <div className="account-item"><div className="account-icon"><Wallet size={17}/></div><div className="account-info"><b>{account.name}</b><small>{account.currency} · Starting balance</small></div><strong>{money(account.initial_balance,account.currency)}</strong></div>}
 function EmptyState({title,body,action,onClick}:{title:string;body:string;action?:string;onClick?:()=>void}){return <div className="empty-state"><b>{title}</b><p>{body}</p>{action&&<button className="text-button" onClick={onClick}>{action} <ArrowUpRight size={15}/></button>}</div>}
-function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section className="modal"><div className="modal-header"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={18}/></button></div>{children}</section></div>}
+function Modal({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section className="modal"><div className="modal-header"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={18}/></button></div>{children}</section></div>}
