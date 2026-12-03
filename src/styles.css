@@ -12,3 +12,5 @@
 .goal-list{display:flex;flex-direction:column}.goal-list article{display:flex;align-items:center;gap:13px;padding:14px 0;border-top:1px solid #f0edf2}.goal-icon{width:34px;height:34px;border-radius:5px;background:#f2eff7;color:var(--purple);display:grid;place-items:center}.goal-copy{display:flex;flex-direction:column;gap:5px;flex:1}.goal-copy b{font-size:11px;color:#393140}.goal-copy small{font-size:9px;color:#938c99;text-transform:capitalize}
 
 .status-select{border:1px solid var(--line);background:#fff;color:#6d6574;border-radius:4px;padding:5px 7px;font-size:9px;text-transform:capitalize}
+
+.certificate-list{display:flex;flex-direction:column}.certificate-list article{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f0edf2}.certificate-icon{width:34px;height:34px;border-radius:5px;background:#f2eff7;color:var(--purple);display:grid;place-items:center}.certificate-copy{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}.certificate-copy b{font-size:11px;color:#393140}.certificate-copy small{font-size:9px;color:#938c99}
