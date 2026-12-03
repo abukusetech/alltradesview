@@ -59,7 +59,6 @@ create table public.activity_events (
 );
 
 create index strategies_user_environment_idx on public.trading_strategies(user_id,environment);
-create unique index trading_strategies_id_user_id_environment_key on public.trading_strategies(id,user_id,environment);
 create index activity_events_user_created_idx on public.activity_events(user_id,created_at desc);
 
 create trigger strategies_set_updated_at before update on public.trading_strategies for each row execute function public.set_updated_at();
