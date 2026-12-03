@@ -2,8 +2,10 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './state/AuthProvider';
 import { SignIn } from './pages/SignIn';
 import { SignUp } from './pages/SignUp';
+import { ForgotPassword } from './pages/ForgotPassword';
+import { ResetPassword } from './pages/ResetPassword';
 import { Dashboard } from './pages/Dashboard';
 import { Trades } from './pages/Trades';
 import { AppShell } from './shell/AppShell';
 import { supabaseReady } from './lib/supabase';
-export default function App() { const { user, loading } = useAuth(); if (loading) return <div className="boot">ALLTRADESVIEW</div>; if (!supabaseReady) return <main className="setup"><div className="brand-mark">ATV</div><h1>Connect your trading workspace</h1><p>Add your Supabase project URL and publishable key to the environment variables to start the app.</p><code>VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY</code></main>; return <Routes><Route path="/signin" element={user ? <Navigate to="/" replace /> : <SignIn />} /><Route path="/signup" element={user ? <Navigate to="/" replace /> : <SignUp />} /><Route element={user ? <AppShell /> : <Navigate to="/signin" replace />}><Route index element={<Dashboard />} /><Route path="trades" element={<Trades />} /><Route path="*" element={<Navigate to="/" replace />} /></Route></Routes>; }
+export default function App() { const { user, loading } = useAuth(); if (loading) return <div className="boot">ALLTRADESVIEW</div>; if (!supabaseReady) return <main className="setup"><div className="brand-mark">ATV</div><h1>Connect your trading workspace</h1><p>Add your Supabase project URL and publishable key to the environment variables to start the app.</p><code>VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY</code></main>; return <Routes><Route path="/signin" element={user ? <Navigate to="/" replace /> : <SignIn />} /><Route path="/signup" element={user ? <Navigate to="/" replace /> : <SignUp />} /><Route path="/forgot-password" element={<ForgotPassword />} /><Route path="/reset-password" element={<ResetPassword />} /><Route element={user ? <AppShell /> : <Navigate to="/signin" replace />}><Route index element={<Dashboard />} /><Route path="trades" element={<Trades />} /><Route path="*" element={<Navigate to="/" replace />} /></Route></Routes>; }
