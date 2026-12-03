@@ -15,8 +15,9 @@ const Panel = ({title,children}:{title:string;children:React.ReactNode}) => <sec
 const Empty = ({message}:{message:string}) => <div className="table-empty"><b>No records to display</b><p>{message}</p></div>;
 
 export default function AdvancedModules(p:Props) {
- const closed = p.trades.filter(t=>t.status==='closed' && t.net_pnl!==null);
- const open = p.trades.filter(t=>t.status==='open');
+ const selectedTrades = p.trades.filter(t=>(p.environment==='personal'||p.environment==='prop_firm')?t.trading_account_id===p.scopeId:t.testing_workspace_id===p.scopeId);
+ const closed = selectedTrades.filter(t=>t.status==='closed' && t.net_pnl!==null);
+ const open = selectedTrades.filter(t=>t.status==='open');
  const total = closed.reduce((s,t)=>s+(t.net_pnl||0),0);
  const wins = closed.filter(t=>(t.net_pnl||0)>0).length;
  const losses = closed.filter(t=>(t.net_pnl||0)<0).length;
@@ -32,7 +33,6 @@ export default function AdvancedModules(p:Props) {
  },[p.transactions]);
  const payoutTotals = p.payouts.reduce((a,x)=>{a[x.status]=(a[x.status]||0)+x.amount;return a;},{} as Record<string,number>);
  const byAccount = p.accounts.map(a=>{const rows=p.trades.filter(t=>t.trading_account_id===a.id&&t.status==='closed'&&t.net_pnl!==null);return {account:a,rows,pnl:rows.reduce((s,t)=>s+(t.net_pnl||0),0),wins:rows.filter(t=>(t.net_pnl||0)>0).length};});
- const maxAbs = Math.max(1,...closed.map(t=>Math.abs(t.net_pnl||0)));
  const curve = closed.slice().reverse().reduce((arr,t)=>{arr.push((arr[arr.length-1]||0)+(t.net_pnl||0));return arr;},[] as number[]);
  const points = curve.map((v,i)=>`${curve.length<2?0:i/(curve.length-1)*100},${50-v/(Math.max(1,...curve.map(Math.abs)))*42}`).join(' ');
  const title = p.page==='Backtesting'?'Backtesting workspace':p.page==='Forward testing'?'Forward testing workspace':p.page;
