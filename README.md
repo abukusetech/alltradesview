@@ -12,13 +12,16 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Account and testing-workspace creation, environment-scoped trade capture, trade history, edit and delete.
 - Trade journal entries with mindset, confidence, discipline and reflection fields.
 - Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
-- Prop firm account records, rule fields and payout tracking with status updates.
+- Prop firm account records, rule management, challenge phases and payout tracking with status updates.
+- Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys.
+- Automatic creation of a default personal trading account after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
 - Certificates uploaded to private storage, signed file access and delete.
 - Environment-specific trading goals.
 - Position sizing and reward-to-risk calculator requiring user-supplied pip values.
 - Profile preferences, password update and reauthenticated permanent account deletion.
 - Authenticated support request submission and private ticket history.
+- Database activity audit events for trade, account, journal, payout and support changes.
 - Admin RBAC, subscription, support, activity-log and system-settings database foundations. The first admin must be provisioned through a trusted owner-level session; see supabase/ADMIN_SETUP.md.
 - Generated Supabase TypeScript schema, tracked SQL migrations and GitHub Actions build checks.
 
