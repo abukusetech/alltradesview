@@ -14,3 +14,6 @@
 .status-select{border:1px solid var(--line);background:#fff;color:#6d6574;border-radius:4px;padding:5px 7px;font-size:9px;text-transform:capitalize}
 
 .certificate-list{display:flex;flex-direction:column}.certificate-list article{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f0edf2}.certificate-icon{width:34px;height:34px;border-radius:5px;background:#f2eff7;color:var(--purple);display:grid;place-items:center}.certificate-copy{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}.certificate-copy b{font-size:11px;color:#393140}.certificate-copy small{font-size:9px;color:#938c99}
+
+.risk-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:16px}.risk-layout .panel{margin:0}.risk-results{background:#faf9fb}.risk-results>div:not(.eyebrow){padding:14px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px}.risk-results small{font-size:10px;color:#8c8592}.risk-results strong{font:800 22px Manrope;color:var(--purple)}.risk-results>p{font-size:9px;line-height:1.6;color:#908996;margin:16px 0 0}
+@media(max-width:760px){.risk-layout{grid-template-columns:1fr}}
