@@ -31,9 +31,9 @@ export default function App() {
  const [isAdmin,setIsAdmin] = useState(false);
  const [loading,setLoading] = useState(true);
  useEffect(()=>{
-  if(!supabase||!session){setIsAdmin(false);return;}
+  if(!supabase||!session)return;
   let active=true;
-  supabase.from('user_roles').select('role').eq('user_id',session.user.id).then(({data,error:roleError})=>{if(active&&!roleError)setIsAdmin((data||[]).some(row=>row.role==='admin'));});
+  supabase.from('user_roles').select('role').eq('user_id',session.user.id).then(({data,error:roleError})=>{if(active)setIsAdmin(!roleError&&(data||[]).some(row=>row.role==='admin'));});
   return()=>{active=false;};
  },[session]);
  const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'>('signin');
