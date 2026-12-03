@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { Activity, BarChart3, BookOpen, CalendarDays, FlaskConical, Target, Wallet } from 'lucide-react';
 
 type Trade = { id:string; symbol:string; direction:string; status:string; opened_at:string; net_pnl:number|null; r_multiple:number|null; trading_account_id:string|null; testing_workspace_id:string|null; setup_name:string|null };
@@ -11,7 +12,7 @@ type Goal = { id:string; title:string; metric:string; target_value:number; is_co
 type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string };
 
 const cash = (n:number,c:string) => new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
-const Panel = ({title,children}:{title:string;children:React.ReactNode}) => <section className="panel"><div className="panel-header"><div><h2>{title}</h2></div></div>{children}</section>;
+const Panel = ({title,children}:{title:string;children:ReactNode}) => <section className="panel"><div className="panel-header"><div><h2>{title}</h2></div></div>{children}</section>;
 const Empty = ({message}:{message:string}) => <div className="table-empty"><b>No records to display</b><p>{message}</p></div>;
 
 export default function AdvancedModules(p:Props) {
@@ -55,5 +56,5 @@ export default function AdvancedModules(p:Props) {
   {p.page==='Progress' ? <><div className="metric-grid"><Metric label="Goals" value={String(p.goals.length)} detail="In this environment" icon={<Target/>}/><Metric label="Completed" value={String(p.goals.filter(g=>g.is_completed).length)} detail="Marked complete" icon={<Activity/>}/><Metric label="In progress" value={String(p.goals.filter(g=>!g.is_completed).length)} detail="Still active" icon={<CalendarDays/>}/><Metric label="Completion rate" value={p.goals.length?(p.goals.filter(g=>g.is_completed).length/p.goals.length*100).toFixed(1)+'%':'—'} detail="Completed goals / all goals" icon={<BarChart3/>}/></div><Panel title="Milestones">{p.goals.length?<div className="goal-list">{p.goals.map(g=><article key={g.id}><div className="goal-copy"><b>{g.title}</b><small>{g.metric.replaceAll('_',' ')} · target {g.target_value}</small>{g.ends_on&&<small>Due {new Date(g.ends_on).toLocaleDateString()}</small>}</div><span className={g.is_completed?'status closed':'status open'}>{g.is_completed?'Completed':'In progress'}</span></article>)}</div>:<Empty message="Create measurable goals to track your progress."/ >}</Panel></> : null}
  </div>;
 }
-function Metric({label,value,detail,icon}:{label:string;value:string;detail:string;icon:React.ReactNode}){return <div className="metric-card"><div className="metric-top"><span>{label}</span><div className="metric-icon">{icon}</div></div><strong>{value}</strong><small>{detail}</small></div>}
+function Metric({label,value,detail,icon}:{label:string;value:string;detail:string;icon:ReactNode}){return <div className="metric-card"><div className="metric-top"><span>{label}</span><div className="metric-icon">{icon}</div></div><strong>{value}</strong><small>{detail}</small></div>}
 function Stats({closed,pf,averageR,wins,losses}:{closed:number;pf:number|null;averageR:number|null;wins:number;losses:number}){return <div className="account-list"><div className="account-item"><b>Closed trades</b><strong>{closed}</strong></div><div className="account-item"><b>Win / loss</b><strong>{wins} / {losses}</strong></div><div className="account-item"><b>Profit factor</b><strong>{pf===null?'—':pf.toFixed(2)}</strong></div><div className="account-item"><b>Average R</b><strong>{averageR===null?'—':averageR.toFixed(2)+'R'}</strong></div></div>}
