@@ -1,3 +1,36 @@
 # ALLTRADESVIEW
 
 Professional Forex Trading Journal & Performance Management Platform.
+
+## Stack
+React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions, Lucide, Recharts and Zod.
+
+## Implemented foundation
+- Email/password registration, sign-in, password reset and password recovery.
+- Responsive public landing page, product information pages, help, FAQ, case studies, contact placeholder, legal draft pages and custom 404.
+- Authenticated dashboard with four distinct data environments: Personal Trading, Prop Firm Trading, Backtesting and Forward Testing.
+- Account and testing-workspace creation, environment-scoped trade capture, trade history, edit and delete.
+- Trade journal entries with mindset, confidence, discipline and reflection fields.
+- Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
+- Prop firm account records, rule fields and payout tracking with status updates.
+- Account-linked deposits, withdrawals, fees, commissions and other financial records.
+- Certificates uploaded to private storage, signed file access and delete.
+- Environment-specific trading goals.
+- Position sizing and reward-to-risk calculator requiring user-supplied pip values.
+- Profile preferences, password update and reauthenticated permanent account deletion.
+- Generated Supabase TypeScript schema, tracked SQL migrations and GitHub Actions build checks.
+
+## Supabase
+Project schema and policies are tracked in supabase/migrations. Every exposed public table has Row Level Security enabled. Records are scoped to authenticated users; cross-user foreign-key relationships are constrained by both record ID and owner ID. User evidence is stored in the private alltradesview-private bucket under a user-ID folder. The delete-account Edge Function requires a valid JWT, recent reauthentication and an explicit DELETE confirmation.
+
+## Local setup
+Copy .env.example to .env.local and set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY from the Supabase project. Never put a service-role key in the browser. Then run npm install and npm run dev.
+
+## Quality checks
+Run npm run typecheck, npm run lint and npm run build. GitHub Actions currently runs dependency installation, TypeScript checks and a production Vite build on the development branch.
+
+## Brand
+Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual direction will be refined against the user's reference screenshots when provided.
+
+## Remaining launch work
+Admin RBAC and admin console, subscriptions/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
