@@ -238,7 +238,7 @@ export default function App() {
   const accountBalanceAfter=baseBalance+priorPnl+cashMoves+(net||0);
   const payload={
    user_id:session.user.id,environment,trading_account_id:accountId||null,testing_workspace_id:workspaceId||null,symbol,direction,
-   status:exit===null?'open':'closed',opened_at:openedAt.toISOString(),closed_at:closedAt?.toISOString()||null,
+   status:(exit===null?'open':'closed') as 'open'|'closed',opened_at:openedAt.toISOString(),closed_at:closedAt?.toISOString()||null,
    entry_price:entry,exit_price:exit,stop_loss:sl,take_profit:tp,volume_lots:lots,
    gross_pnl:gross,commission,swap,net_pnl:net,r_multiple:realizedR,realized_r:realizedR,
    setup_name:value('setup_name')||null,strategy_id:value('strategy_id')||null,
