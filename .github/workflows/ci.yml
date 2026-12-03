@@ -17,6 +17,7 @@ jobs:
       - run: npm install
       - run: npm audit fix
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       - name: Commit lockfile when generated
         if: github.event_name == 'push'
