@@ -134,10 +134,10 @@ export default function App() {
   if(!supabase)return;
   const [t,a,w,j,p,tx,g,po,cert,support] = await Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,trading_account_id,testing_workspace_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
-   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment').eq('environment',environment).eq('is_archived',false),
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
-   supabase.from('journals').select('id,title,content,mood,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
-   supabase.from('prop_firm_accounts').select('id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit').order('created_at',{ascending:false}),
+   supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
+   supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit').order('created_at',{ascending:false}),
    supabase.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
    supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
    supabase.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
