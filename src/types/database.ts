@@ -720,6 +720,7 @@ export type Database = {
           setup_name: string | null
           status: Database["public"]["Enums"]["trade_status"]
           stop_loss: number | null
+          strategy_id: string | null
           swap: number
           symbol: string
           take_profit: number | null
@@ -752,6 +753,7 @@ export type Database = {
           setup_name?: string | null
           status?: Database["public"]["Enums"]["trade_status"]
           stop_loss?: number | null
+          strategy_id?: string | null
           swap?: number
           symbol: string
           take_profit?: number | null
@@ -783,6 +785,7 @@ export type Database = {
           setup_name?: string | null
           status?: Database["public"]["Enums"]["trade_status"]
           stop_loss?: number | null
+          strategy_id?: string | null
           swap?: number
           symbol?: string
           take_profit?: number | null
@@ -799,6 +802,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trading_accounts"
             referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "trades_owned_strategy_fk"
+            columns: ["strategy_id", "user_id", "environment"]
+            isOneToOne: false
+            referencedRelation: "trading_strategies"
+            referencedColumns: ["id", "user_id", "environment"]
           },
           {
             foreignKeyName: "trades_owned_workspace_fk"
