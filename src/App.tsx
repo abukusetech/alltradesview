@@ -7,7 +7,7 @@ import { summarizeTrades } from './lib/metrics';
 import AdvancedModules from './components/AdvancedModules';
 
 type Environment = 'personal' | 'prop_firm' | 'backtesting' | 'forward_testing';
-type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string; opened_at:string; entry_price:number; exit_price:number|null; volume_lots:number; net_pnl:number|null; r_multiple:number|null; setup_name:string|null; notes:string|null; trading_account_id:string|null; testing_workspace_id:string|null; strategy_id:string|null; mistakes:string[]; lessons_learned:string|null; risk_percent:number|null; risk_amount:number|null; session_name:string|null };
+type Trade = { id:string; symbol:string; direction:'long'|'short'; status:string; opened_at:string; closed_at?:string|null; entry_price:number; exit_price:number|null; stop_loss?:number|null; take_profit?:number|null; volume_lots:number; gross_pnl?:number|null; commission?:number; swap?:number; net_pnl:number|null; r_multiple:number|null; setup_name:string|null; notes:string|null; trading_account_id:string|null; testing_workspace_id:string|null; strategy_id:string|null; mistakes:string[]; lessons_learned:string|null; risk_percent:number|null; risk_amount:number|null; session_name:string|null; plan_followed?:boolean|null; emotion_tag?:string|null; before_chart_url?:string|null; after_chart_url?:string|null; review_notes?:string|null; duration_hours?:number|null; risk_pips?:number|null; net_pips?:number|null; planned_rr?:number|null; realized_r?:number|null; outcome?:string|null; account_balance_after?:number|null };
 type Account = { id:string; name:string; currency:string; initial_balance:number; environment:Environment; broker:string|null; is_default:boolean };
 type TestingWorkspace = {id:string;name:string;environment:Environment;instrument:string|null;strategy_name:string|null;starting_balance:number;currency:string};
 type JournalEntry = {id:string;title:string;content:string;mood:string|null;confidence_score:number|null;discipline_score:number|null;created_at:string};
@@ -211,25 +211,42 @@ export default function App() {
  async function saveTrade(event:FormEvent<HTMLFormElement>) {
   event.preventDefault(); if(!supabase||!session)return;
   const form=new FormData(event.currentTarget);
-  const entry=Number(form.get('entry_price'));
-  const exitText=String(form.get('exit_price')||'');
-  const exit=exitText?Number(exitText):null;
-  const lots=Number(form.get('volume_lots'));
-  const direction=String(form.get('direction')) as 'long'|'short';
-  const status: 'open'|'closed' = exit===null?'open':'closed';
-  const pnlText=String(form.get('net_pnl')||''); const pnl=pnlText?Number(pnlText):null;
+  const value=(key:string)=>String(form.get(key)||'').trim();
+  const entry=Number(value('entry_price')), exit=value('exit_price')?Number(value('exit_price')):null;
+  const lots=Number(value('volume_lots')), direction=value('direction') as 'long'|'short';
+  const symbol=value('symbol').toUpperCase().replace('/','');
+  const openedAt=new Date(value('opened_at')), closedAt=exit===null?null:new Date(value('closed_at'));
+  const gross=value('gross_pnl')===''?null:Number(value('gross_pnl'));
+  const commission=Number(value('commission')||0), swap=Number(value('swap')||0);
+  const net=gross===null?null:gross-commission-swap;
+  const sl=value('stop_loss')?Number(value('stop_loss')):null, tp=value('take_profit')?Number(value('take_profit')):null;
+  const pipSize=symbol.includes('JPY')?0.01:symbol==='XAUUSD'?0.1:0.0001;
+  const riskPips=sl===null?null:Math.abs(entry-sl)/pipSize;
+  const netPips=exit===null?null:(direction==='long'?exit-entry:entry-exit)/pipSize;
+  const plannedRR=sl===null||tp===null||entry===sl?null:Math.abs(tp-entry)/Math.abs(entry-sl);
+  const duration=closedAt?Math.max(0,(closedAt.getTime()-openedAt.getTime())/3600000):null;
+  const riskAmount=value('risk_amount')?Number(value('risk_amount')):null;
+  const realizedR=net!==null&&riskAmount&&riskAmount>0?net/riskAmount:null;
+  const outcome=net===null?null:net>0?'Win':net<0?'Loss':'Breakeven';
+  const accountId=(environment==='personal'||environment==='prop_firm')?value('trading_account_id'):'';
+  const workspaceId=(environment==='backtesting'||environment==='forward_testing')?value('testing_workspace_id'):'';
+  const baseBalance=accountId?Number(accounts.find(a=>a.id===accountId)?.initial_balance||0):Number(workspaces.find(w=>w.id===workspaceId)?.starting_balance||0);
+  const priorTrades=trades.filter(t=>t.id!==editingTrade?.id&&(accountId?t.trading_account_id===accountId:t.testing_workspace_id===workspaceId));
+  const priorPnl=priorTrades.reduce((sum,t)=>sum+Number(t.net_pnl||0),0);
+  const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
+  const accountBalanceAfter=baseBalance+priorPnl+cashMoves+(net||0);
   const payload={
-   user_id:session.user.id,environment,trading_account_id:(environment==='personal'||environment==='prop_firm')?String(form.get('trading_account_id')||''):null,testing_workspace_id:(environment==='backtesting'||environment==='forward_testing')?String(form.get('testing_workspace_id')||''):null,symbol:String(form.get('symbol')).toUpperCase().trim(),direction,
-   status,opened_at:new Date(String(form.get('opened_at'))).toISOString(),
-   closed_at:exit===null?null:new Date().toISOString(),entry_price:entry,exit_price:exit,volume_lots:lots,
-   gross_pnl:pnl,net_pnl:pnl,r_multiple:form.get('r_multiple')?Number(form.get('r_multiple')):null,setup_name:String(form.get('setup_name')||'').trim()||null,
-   strategy_id:String(form.get('strategy_id')||'')||null,
-   risk_percent:form.get('risk_percent')?Number(form.get('risk_percent')):null,
-   risk_amount:form.get('risk_amount')?Number(form.get('risk_amount')):null,
-   session_name:String(form.get('session_name')||'').trim()||null,
-   mistakes:[...form.getAll('mistake_tags').map(String),...String(form.get('mistakes_custom')||'').split(',')].map(item=>item.trim()).filter(Boolean),
-   lessons_learned:String(form.get('lessons_learned')||'').trim()||null,
-   notes:String(form.get('notes')||'').trim()||null
+   user_id:session.user.id,environment,trading_account_id:accountId||null,testing_workspace_id:workspaceId||null,symbol,direction,
+   status:exit===null?'open':'closed',opened_at:openedAt.toISOString(),closed_at:closedAt?.toISOString()||null,
+   entry_price:entry,exit_price:exit,stop_loss:sl,take_profit:tp,volume_lots:lots,
+   gross_pnl:gross,commission,swap,net_pnl:net,r_multiple:realizedR,realized_r:realizedR,
+   setup_name:value('setup_name')||null,strategy_id:value('strategy_id')||null,
+   risk_percent:value('risk_percent')?Number(value('risk_percent')):null,risk_amount:riskAmount,
+   session_name:value('session_name')||null,mistakes:[...form.getAll('mistake_tags').map(String),...value('mistakes_custom').split(',')].map(item=>item.trim()).filter(Boolean),
+   lessons_learned:value('lessons_learned')||null,notes:value('notes')||null,
+   plan_followed:value('plan_followed')==='yes',emotion_tag:value('emotion_tag')||null,
+   before_chart_url:value('before_chart_url')||null,after_chart_url:value('after_chart_url')||null,review_notes:value('review_notes')||null,
+   duration_hours:duration,risk_pips:riskPips,net_pips:netPips,planned_rr:plannedRR,outcome,account_balance_after:accountBalanceAfter
   };
   const result=editingTrade?await supabase.from('trades').update(payload).eq('id',editingTrade.id):await supabase.from('trades').insert(payload);
   if(result.error){setError(result.error.message);return;}
@@ -547,12 +564,38 @@ export default function App() {
     {!['Overview','Trade journal','Trading accounts','Performance','Prop firms','Payouts','Certificates','Goals','Financial records','Risk calculator','Settings','Help & support','Admin','Strategies','Prop firm rules','Challenges','Open trades','Closed trades','Strategy performance','Session analysis','Mistake analysis','Backtesting','Forward testing','Analytics','Account comparison','Financial reports','Monthly statements','Payout analytics','Progress','Equity curve','Drawdown analysis','Pip calculator','Risk exposure'].includes(page)&&<section className="panel coming-panel"><div className="coming-icon"><ShieldCheck size={23}/></div><h2>{page}</h2><p>This module is part of the platform build plan. Records will remain scoped to the selected trading environment.</p></section>}
    </section>
   </main>
-  {showTrade&&<Modal title={editingTrade?'Edit trade':'Record a trade'} onClose={()=>{setShowTrade(false);setEditingTrade(null);}}><form className="form-grid" onSubmit={saveTrade}>
-   {(environment==='personal'||environment==='prop_firm')?<label>Account<select name="trading_account_id" required defaultValue={editingTrade?.trading_account_id||scopeId}><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>:<label>Testing workspace<select name="testing_workspace_id" required defaultValue={editingTrade?.testing_workspace_id||scopeId}><option value="" disabled>Select workspace</option>{workspaces.map(workspace=><option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>}<label>Instrument<input name="symbol" placeholder="EURUSD" required maxLength={20} defaultValue={editingTrade?.symbol||''}/></label><label>Direction<select name="direction" defaultValue={editingTrade?.direction||'long'}><option value="long">Long</option><option value="short">Short</option></select></label>
-   <label>Opened at<input name="opened_at" type="datetime-local" required defaultValue={editingTrade?new Date(editingTrade.opened_at).toISOString().slice(0,16):new Date().toISOString().slice(0,16)}/></label><label>Entry price<input name="entry_price" type="number" step="any" min="0.00000001" required defaultValue={editingTrade?.entry_price??''}/></label>
-   <label>Exit price <small>(leave blank if open)</small><input name="exit_price" type="number" step="any" min="0.00000001" defaultValue={editingTrade?.exit_price??''}/></label><label>Volume (lots)<input name="volume_lots" type="number" step="0.01" min="0.01" required defaultValue={editingTrade?.volume_lots??''}/></label>
-   <label>Net P&L <small>(from broker statement)</small><input name="net_pnl" type="number" step="any" defaultValue={editingTrade?.net_pnl??''}/></label><label>R multiple<input name="r_multiple" type="number" step="any" defaultValue={editingTrade?.r_multiple??''}/></label><label>Setup / strategy<input name="setup_name" placeholder="Breakout retest" defaultValue={editingTrade?.setup_name||''}/></label><label>Linked strategy<select name="strategy_id" defaultValue={editingTrade?.strategy_id||''}><option value="">No linked strategy</option>{strategies.map(strategy=><option key={strategy.id} value={strategy.id}>{strategy.name}</option>)}</select></label><label>Risk (%)<input name="risk_percent" type="number" min="0" max="100" step="0.01" defaultValue={editingTrade?.risk_percent??''}/></label><label>Cash risk<input name="risk_amount" type="number" min="0" step="any" defaultValue={editingTrade?.risk_amount??''}/></label><label>Trading session<select name="session_name" defaultValue={editingTrade?.session_name||''}><option value="">Not specified</option><option>Asia</option><option>London</option><option>New York</option><option>London / New York overlap</option></select></label><label className="full-field">Common execution mistakes <small>(select all that apply)</small><select name="mistake_tags" multiple size={4} defaultValue={editingTrade?.mistakes?.filter(mistake=>['Early entry','Late entry','FOMO','Revenge trading','Overtrading','Moved stop loss','Risk exceeded','No trading plan','Exited too early','Held loss too long','Traded while tired','Ignored news risk'].includes(mistake))||[]}><option>Early entry</option><option>Late entry</option><option>FOMO</option><option>Revenge trading</option><option>Overtrading</option><option>Moved stop loss</option><option>Risk exceeded</option><option>No trading plan</option><option>Exited too early</option><option>Held loss too long</option><option>Traded while tired</option><option>Ignored news risk</option></select></label><label className="full-field">Other mistake tags <small>(optional, comma-separated)</small><input name="mistakes_custom" placeholder="Add another execution mistake" defaultValue={editingTrade?.mistakes?.filter(mistake=>!['Early entry','Late entry','FOMO','Revenge trading','Overtrading','Moved stop loss','Risk exceeded','No trading plan','Exited too early','Held loss too long','Traded while tired','Ignored news risk'].includes(mistake)).join(', ')||''}/></label><label className="full-field">Lessons learned<textarea name="lessons_learned" rows={2} defaultValue={editingTrade?.lessons_learned||''} placeholder="What will you repeat or change next time?"/></label><label className="full-field">Notes<textarea name="notes" rows={3} placeholder="Trade rationale, context and execution notes…" defaultValue={editingTrade?.notes||''}/></label>
-   <p className="form-hint full-field">Enter net P&L from your broker statement. No assumed pip value or contract size is used.</p>
+  {showTrade&&<Modal title={editingTrade?'Edit trade':'Record a trade'} onClose={()=>{setShowTrade(false);setEditingTrade(null);}}><form className="form-grid trade-entry-form" onSubmit={saveTrade}>
+   <div className="trade-form-section full-field"><b>MANUAL TRADE INPUTS</b><small>Enter the execution details exactly as recorded by your broker.</small></div>
+   {(environment==='personal'||environment==='prop_firm')?<label>Trading account<select name="trading_account_id" required defaultValue={editingTrade?.trading_account_id||scopeId}><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>:<label>Testing workspace<select name="testing_workspace_id" required defaultValue={editingTrade?.testing_workspace_id||scopeId}><option value="" disabled>Select workspace</option>{workspaces.map(workspace=><option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>}
+   <label>Entry date & time<input name="opened_at" type="datetime-local" required defaultValue={editingTrade?new Date(editingTrade.opened_at).toISOString().slice(0,16):new Date().toISOString().slice(0,16)}/></label>
+   <label>Exit date & time<input name="closed_at" type="datetime-local" defaultValue={editingTrade?.closed_at?new Date(editingTrade.closed_at).toISOString().slice(0,16):new Date().toISOString().slice(0,16)}/></label>
+   <label>Session<select name="session_name" defaultValue={editingTrade?.session_name||'London'}><option>Asian</option><option>London</option><option>New York</option><option>Overlap</option></select></label>
+   <label>Pair / instrument<select name="symbol" defaultValue={editingTrade?.symbol||'EURUSD'}>{['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUSD','EURJPY','GBPJPY','EURGBP','XAUUSD','BTCUSD','US30','NAS100'].map(pair=><option key={pair} value={pair}>{pair}</option>)}</select></label>
+   <label>Direction<select name="direction" defaultValue={editingTrade?.direction||'long'}><option value="long">Long</option><option value="short">Short</option></select></label>
+   <label>Setup<select name="setup_name" defaultValue={editingTrade?.setup_name||'HTF OB Retest'}>{['HTF OB Retest','Liquidity Sweep','London Breakout','FVG Fill','Mean Reversion','Break of Structure','Market Structure Shift','Trend Continuation','Support / Resistance','Other'].map(setup=><option key={setup}>{setup}</option>)}</select></label>
+   <label>Lot size<input name="volume_lots" type="number" step="0.01" min="0.01" required defaultValue={editingTrade?.volume_lots??''}/></label>
+   <label>Entry price<input name="entry_price" type="number" step="any" min="0.00000001" required defaultValue={editingTrade?.entry_price??''}/></label>
+   <label>Stop loss (SL)<input name="stop_loss" type="number" step="any" min="0" defaultValue={editingTrade?.stop_loss??''}/></label>
+   <label>Take profit (TP)<input name="take_profit" type="number" step="any" min="0" defaultValue={editingTrade?.take_profit??''}/></label>
+   <label>Exit price <small>(blank if still open)</small><input name="exit_price" type="number" step="any" min="0.00000001" defaultValue={editingTrade?.exit_price??''}/></label>
+   <label>Gross P&amp;L ($) <small>(broker-reported)</small><input name="gross_pnl" type="number" step="any" defaultValue={editingTrade?.gross_pnl??''}/></label>
+   <label>Commission / fees ($)<input name="commission" type="number" step="any" defaultValue={editingTrade?.commission??0}/></label>
+   <label>Swap ($)<input name="swap" type="number" step="any" defaultValue={editingTrade?.swap??0}/></label>
+   <label>Risk amount ($)<input name="risk_amount" type="number" min="0" step="any" defaultValue={editingTrade?.risk_amount??''}/></label>
+   <label>Risk (%)<input name="risk_percent" type="number" min="0" max="100" step="0.01" defaultValue={editingTrade?.risk_percent??''}/></label>
+   <label>Linked strategy<select name="strategy_id" defaultValue={editingTrade?.strategy_id||''}><option value="">No linked strategy</option>{strategies.map(strategy=><option key={strategy.id} value={strategy.id}>{strategy.name}</option>)}</select></label>
+   <div className="trade-form-section full-field"><b>AUTOMATED CALCULATIONS</b><small>Calculated on save from your inputs. Original manual entries are kept unchanged.</small></div>
+   <p className="form-hint full-field">Duration, pip movement, planned R:R, realized R, net P&amp;L, outcome and account balance are calculated when saved. Pip calculations use 0.0001 for standard FX pairs, 0.01 for JPY pairs and 0.1 for XAUUSD. Other instruments may need a broker-specific pip convention.</p>
+   <div className="trade-form-section full-field"><b>PSYCHOLOGY &amp; POST-TRADE REVIEW</b></div>
+   <label>Plan followed?<select name="plan_followed" defaultValue={editingTrade?.plan_followed===false?'no':'yes'}><option value="yes">Yes</option><option value="no">No</option></select></label>
+   <label>Emotion tag<select name="emotion_tag" defaultValue={editingTrade?.emotion_tag||'Calm'}>{['Calm','Focused','Confident','Patient','Disciplined','Anxious','Fearful','Greedy','Frustrated','Impatient','Impulsive','Overconfident','FOMO','Hesitant','Tired','Distracted'].map(mood=><option key={mood}>{mood}</option>)}</select></label>
+   <label className="full-field">Before chart URL<input name="before_chart_url" type="url" placeholder="https://tradingview.com/…" defaultValue={editingTrade?.before_chart_url||''}/></label>
+   <label className="full-field">After chart URL<input name="after_chart_url" type="url" placeholder="https://tradingview.com/…" defaultValue={editingTrade?.after_chart_url||''}/></label>
+   <label className="full-field">Review notes<textarea name="review_notes" rows={3} placeholder="What happened? Did you follow the setup? What will you improve?" defaultValue={editingTrade?.review_notes||''}/></label>
+   <label className="full-field">Execution mistakes <small>(select all that apply)</small><select name="mistake_tags" multiple size={4} defaultValue={editingTrade?.mistakes?.filter(m=>['Early entry','Late entry','FOMO','Revenge trading','Overtrading','Moved stop loss','Risk exceeded','No trading plan','Exited too early','Held loss too long','Traded while tired','Ignored news risk'].includes(m))||[]}><option>Early entry</option><option>Late entry</option><option>FOMO</option><option>Revenge trading</option><option>Overtrading</option><option>Moved stop loss</option><option>Risk exceeded</option><option>No trading plan</option><option>Exited too early</option><option>Held loss too long</option><option>Traded while tired</option><option>Ignored news risk</option></select></label>
+   <label className="full-field">Other mistake tags <small>(comma-separated)</small><input name="mistakes_custom" defaultValue={editingTrade?.mistakes?.filter(m=>!['Early entry','Late entry','FOMO','Revenge trading','Overtrading','Moved stop loss','Risk exceeded','No trading plan','Exited too early','Held loss too long','Traded while tired','Ignored news risk'].includes(m)).join(', ')||''}/></label>
+   <label className="full-field">Lessons learned<textarea name="lessons_learned" rows={2} defaultValue={editingTrade?.lessons_learned||''}/></label>
+   <label className="full-field">Additional notes<textarea name="notes" rows={2} defaultValue={editingTrade?.notes||''}/></label>
    <div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>{setShowTrade(false);setEditingTrade(null);}}>Cancel</button><button className="button button-primary" type="submit">Save trade</button></div>
   </form></Modal>}
   {showRule&&<Modal title="Add prop firm rule" onClose={()=>setShowRule(false)}><form className="form-grid" onSubmit={savePropRule}><label className="full-field">Prop firm account<select name="prop_firm_account_id" required defaultValue=""><option value="" disabled>Select firm account</option>{propFirms.map(firm=><option key={firm.id} value={firm.id}>{firm.firm_name}</option>)}</select></label><label>Rule name<input name="rule_name" required maxLength={120} placeholder="Maximum daily loss"/></label><label>Rule type<select name="rule_type"><option value="daily_loss">Daily loss</option><option value="max_loss">Maximum loss</option><option value="profit_target">Profit target</option><option value="minimum_days">Minimum trading days</option><option value="consistency">Consistency</option><option value="trading_days">Trading days</option><option value="news_trading">News trading</option><option value="weekend_holding">Weekend holding</option><option value="other">Other</option></select></label><label>Threshold value<input name="threshold_value" type="number" min="0" step="any"/></label><label>Unit<input name="threshold_unit" placeholder="%, days, USD…"/></label><label className="full-field">Description<textarea name="description" rows={2}/></label><div className="modal-actions full-field"><button type="button" className="button button-secondary" onClick={()=>setShowRule(false)}>Cancel</button><button type="submit" className="button button-primary">Save rule</button></div></form></Modal>}
