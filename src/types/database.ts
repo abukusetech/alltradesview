@@ -218,11 +218,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "journals_owned_trade_fk"
-            columns: ["trade_id", "user_id"]
+            foreignKeyName: "journals_owned_environment_trade_fk"
+            columns: ["trade_id", "user_id", "environment"]
             isOneToOne: false
             referencedRelation: "trades"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
           },
         ]
       }
@@ -326,6 +326,7 @@ export type Database = {
           profit_target: number | null
           program_name: string | null
           start_date: string | null
+          trading_account_environment: Database["public"]["Enums"]["trading_environment"]
           trading_account_id: string | null
           updated_at: string
           user_id: string
@@ -345,6 +346,7 @@ export type Database = {
           profit_target?: number | null
           program_name?: string | null
           start_date?: string | null
+          trading_account_environment?: Database["public"]["Enums"]["trading_environment"]
           trading_account_id?: string | null
           updated_at?: string
           user_id: string
@@ -363,17 +365,22 @@ export type Database = {
           profit_target?: number | null
           program_name?: string | null
           start_date?: string | null
+          trading_account_environment?: Database["public"]["Enums"]["trading_environment"]
           trading_account_id?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "prop_firm_account_owned_account_fk"
-            columns: ["trading_account_id", "user_id"]
+            foreignKeyName: "prop_firm_account_owned_prop_account_fk"
+            columns: [
+              "trading_account_id",
+              "user_id",
+              "trading_account_environment",
+            ]
             isOneToOne: false
             referencedRelation: "trading_accounts"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
           },
         ]
       }
@@ -797,11 +804,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "trades_owned_account_fk"
-            columns: ["trading_account_id", "user_id"]
+            foreignKeyName: "trades_owned_environment_account_fk"
+            columns: ["trading_account_id", "user_id", "environment"]
             isOneToOne: false
             referencedRelation: "trading_accounts"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
+          },
+          {
+            foreignKeyName: "trades_owned_environment_workspace_fk"
+            columns: ["testing_workspace_id", "user_id", "environment"]
+            isOneToOne: false
+            referencedRelation: "testing_workspaces"
+            referencedColumns: ["id", "user_id", "environment"]
           },
           {
             foreignKeyName: "trades_owned_strategy_fk"
@@ -809,13 +823,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trading_strategies"
             referencedColumns: ["id", "user_id", "environment"]
-          },
-          {
-            foreignKeyName: "trades_owned_workspace_fk"
-            columns: ["testing_workspace_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "testing_workspaces"
-            referencedColumns: ["id", "user_id"]
           },
         ]
       }
