@@ -13,7 +13,8 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Trade journal entries with mindset, confidence, discipline and reflection fields.
 - Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
 - Prop firm account records, rule management, challenge phases and payout tracking with status updates.
-- Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys.
+- Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys, with strategy-level performance summaries.
+- Separate backtesting and forward-testing workspace management with independent trade and performance scopes.
 - Automatic creation of a default personal trading account after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
 - Certificates uploaded to private storage, signed file access and delete.
@@ -38,4 +39,4 @@ Run npm run typecheck, npm test, npm run lint and npm run build. GitHub Actions 
 Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual direction will be refined against the user's reference screenshots when provided.
 
 ## Remaining launch work
-Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, sitemap generation after the production domain is known, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
+Further admin user-management controls, system-settings UI, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, sitemap generation after the production domain is known, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
