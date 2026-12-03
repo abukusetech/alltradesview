@@ -94,3 +94,16 @@ html,body{color-scheme:light;}
 .row-actions .button-compact{white-space:nowrap}
 .button-danger{font-weight:700}
 @media(max-width:760px){.environment-switcher{padding-left:8px;padding-right:8px}.environment-option{min-height:46px}}
+
+/* Expanded trade journal */
+.trade-entry-form{max-height:calc(100vh - 170px);overflow-y:auto;padding-right:5px;align-content:start}
+.trade-form-section{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#f4f0f8;border:1px solid #e5dced;border-left:3px solid #341c67;border-radius:7px}
+.trade-form-section b{font-size:11px;letter-spacing:.07em;color:#341c67}
+.trade-form-section small{font-size:10px;color:#766b80}
+.trade-entry-form select[multiple]{min-height:100px}
+.trade-entry-form .form-hint{font-size:10px;line-height:1.55}
+.trade-entry-form input,.trade-entry-form select,.trade-entry-form textarea{min-width:0}
+.table-wrap{overflow-x:auto}
+.table-wrap table{min-width:1500px}
+.table-wrap th,.table-wrap td{white-space:nowrap}
+.table-wrap td:last-child{white-space:normal;min-width:150px}
