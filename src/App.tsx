@@ -510,13 +510,14 @@ export default function App() {
 
  if(recoveryMode)return <PasswordRecoveryScreen onSubmit={async password=>{const {error:updateError}=await supabase!.auth.updateUser({password});if(updateError)setAuthError(updateError.message);else{setRecoveryMode(false);setAuthError('Password updated. You can now continue.');}}} error={authError}/>;
  const pageTitle=page==='Overview'?'Trading overview':page;
- const selectedAccount=accounts.find(account=>account.id===scopeId);
- const selectedWorkspace=workspaces.find(workspace=>workspace.id===scopeId);
+ const selectedAccount=accounts.find(account=>account.id===scopeId)||accounts.find(account=>account.is_default)||accounts[0];
+ const selectedWorkspace=workspaces.find(workspace=>workspace.id===scopeId)||workspaces[0];
  const selectedCurrency=selectedAccount?.currency||selectedWorkspace?.currency||profile.base_currency||'USD';
- const selectedCashflows=transactions.filter(tx=>tx.trading_account_id===scopeId);
- const deposits=selectedCashflows.filter(tx=>['deposit','income'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+tx.amount,0);
- const withdrawals=selectedCashflows.filter(tx=>['withdrawal','expense','fee','commission'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+tx.amount,0);
- const estimatedBalance=(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0)+deposits-withdrawals+metrics.netPnl;
+ const activeScopeId=selectedAccount?.id||selectedWorkspace?.id||scopeId;
+ const selectedCashflows=transactions.filter(tx=>tx.trading_account_id===activeScopeId);
+ const deposits=selectedCashflows.filter(tx=>['deposit','income','other_income'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
+ const withdrawals=selectedCashflows.filter(tx=>['withdrawal','expense','fee','commission','other_expense'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
+ const estimatedBalance=(Number(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0))+deposits-withdrawals+metrics.netPnl;
  const greeting=(()=>{const hour=new Date().getHours();return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';})();
  const displayName=profile.display_name?.trim()||session.user.email?.split('@')[0]||'Trader';
  const avatarInitial=(displayName||session.user.email||'T')[0].toUpperCase();
