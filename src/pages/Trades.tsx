@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, RefreshCw, Search } from 'lucide-react';
+import { Plus, RefreshCw, Search, Check, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Trade = { id:string; symbol:string; direction:string; status:string; opened_at:string; entry_price:number; volume_lots:number; net_pnl:number|null };
@@ -50,6 +50,25 @@ export function Trades() {
     if(error){setError(error.message);return;}
     setShow(false);setSymbol('');setEntry('');await load();
   }
+  async function closeTrade(trade:Trade) {
+    if(!supabase)return;
+    const exitInput=window.prompt('Enter the broker-reported exit price for '+trade.symbol);
+    if(exitInput===null)return;
+    const pnlInput=window.prompt('Enter the final net P&L in the trading account currency (after fees and swap). Do not estimate this value.');
+    if(pnlInput===null)return;
+    const exitPrice=Number(exitInput),netPnl=Number(pnlInput);
+    if(!Number.isFinite(exitPrice)||exitPrice<=0||!Number.isFinite(netPnl)){setError('Enter a valid positive exit price and a valid net P&L amount.');return;}
+    const {error}=await supabase.from('trades').update({status:'closed',closed_at:new Date().toISOString(),exit_price:exitPrice,net_pnl:netPnl}).eq('id',trade.id);
+    if(error){setError(error.message);return;}
+    await load();
+  }
+  async function deleteTrade(trade:Trade) {
+    if(!supabase||!window.confirm('Permanently delete this trade and its linked journal records?'))return;
+    const {error}=await supabase.from('trades').delete().eq('id',trade.id);
+    if(error){setError(error.message);return;}
+    await load();
+  }
+
   async function createAccount() {
     if(!supabase)return;
     const {data:{user}}=await supabase.auth.getUser();
@@ -69,7 +88,7 @@ export function Trades() {
       {accounts.length>0&&<div className="account-select"><label>Trading account<select value={accountId} onChange={e=>setAccountId(e.target.value)}>{accounts.map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label><button className="text-link" onClick={()=>void createAccount()}>+ New account</button></div>}
       <div className="toolbar"><div className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search instruments"/></div><button className="icon-btn" onClick={()=>void load()} aria-label="Refresh trades"><RefreshCw size={17}/></button></div>
       {show&&<form className="trade-form" onSubmit={add}><h3>Record a trade</h3><div className="form-grid"><label>Instrument<input required value={symbol} onChange={e=>setSymbol(e.target.value)} placeholder="EURUSD"/></label><label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="long">Long</option><option value="short">Short</option></select></label><label>Entry price<input required type="number" min="0.00000001" step="any" value={entry} onChange={e=>setEntry(e.target.value)}/></label><label>Volume (lots)<input required type="number" min="0.00000001" step="any" value={lots} onChange={e=>setLots(e.target.value)}/></label><label>Opened at<input required type="datetime-local" value={opened} onChange={e=>setOpened(e.target.value)}/></label></div><div className="form-actions"><button type="button" className="outline-btn" onClick={()=>setShow(false)}>Cancel</button><button className="primary-btn" disabled={!accountId}>Save trade</button></div></form>}
-      {loading?<p className="empty">Loading trades…</p>:filtered.length===0?<div className="empty-state compact"><div className="empty-icon"><Search/></div><h3>{query?'No matching trades':'No trades recorded'}</h3><p>{query?'Try another instrument search.':'Your personal trading journal is empty. Add a trade to start recording your process.'}</p></div>:<div className="table-wrap"><table><thead><tr><th>Instrument</th><th>Direction</th><th>Entry</th><th>Volume</th><th>Status</th><th>Opened</th><th>Net P&amp;L</th></tr></thead><tbody>{filtered.map(t=><tr key={t.id}><td className="symbol">{t.symbol}</td><td>{t.direction}</td><td>{t.entry_price}</td><td>{t.volume_lots}</td><td><span className={'tag '+t.status}>{t.status}</span></td><td>{new Date(t.opened_at).toLocaleString()}</td><td>{t.net_pnl==null?'—':t.net_pnl}</td></tr>)}</tbody></table></div>}
+      {loading?<p className="empty">Loading trades…</p>:filtered.length===0?<div className="empty-state compact"><div className="empty-icon"><Search/></div><h3>{query?'No matching trades':'No trades recorded'}</h3><p>{query?'Try another instrument search.':'Your personal trading journal is empty. Add a trade to start recording your process.'}</p></div>:<div className="table-wrap"><table><thead><tr><th>Instrument</th><th>Direction</th><th>Entry</th><th>Volume</th><th>Status</th><th>Opened</th><th>Net P&amp;L</th><th>Actions</th></tr></thead><tbody>{filtered.map(t=><tr key={t.id}><td className="symbol">{t.symbol}</td><td>{t.direction}</td><td>{t.entry_price}</td><td>{t.volume_lots}</td><td><span className={'tag '+t.status}>{t.status}</span></td><td>{new Date(t.opened_at).toLocaleString()}</td><td>{t.net_pnl==null?'—':t.net_pnl}</td><td><div className="row-actions">{t.status==='open'&&<button className="text-link" onClick={()=>void closeTrade(t)}><Check size={14}/>Close trade</button>}<button className="icon-btn danger-link" onClick={()=>void deleteTrade(t)} aria-label={'Delete '+t.symbol+' trade'}><Trash2 size={14}/></button></div></td></tr>)}</tbody></table></div>}
     </section>
   </>;
 }
