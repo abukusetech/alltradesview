@@ -39,3 +39,5 @@
 .workspace-list{display:flex;flex-direction:column}.workspace-list article{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0;border-top:1px solid var(--line)}.workspace-list article b{font-size:11px;color:#342b3d}.workspace-list article p{font-size:10px;color:#817a87;margin:5px 0}.workspace-list article small{font-size:9px;color:#9a929f}
 
 .attachment-list{display:flex;flex-direction:column}.attachment-list article{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.attachment-list article>div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.attachment-list b{font-size:10px;color:#443a4d;overflow-wrap:anywhere}.attachment-list small{font-size:9px;color:#948c99}
+
+.equity-chart{width:100%;height:auto;display:block;margin:12px 0 4px;overflow:visible}.drawdown-stat{display:flex;flex-direction:column;gap:4px;text-align:right}.drawdown-stat small{font-size:9px;color:#928a98}.drawdown-stat b{font:700 16px system-ui,sans-serif;color:#7e4642}
