@@ -116,8 +116,11 @@ export default function App() {
    supabase.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
    supabase.from('profiles').select('display_name,timezone,base_currency').eq('id',session.user.id).maybeSingle(),
    supabase.from('user_preferences').select('default_risk_percent,default_lot_size,preferred_session,theme,notifications_enabled').eq('user_id',session.user.id).maybeSingle(),
-   supabase.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50)
-  ]).then(([tradeResult,accountResult,workspaceResult,journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,profileResult,preferenceResult,supportResult]) => {
+   supabase.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50),
+   supabase.from('trading_strategies').select('id,name,environment,description,entry_rules,exit_rules,risk_rules').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
+   supabase.from('prop_firm_rules').select('id,prop_firm_account_id,rule_name,rule_type,threshold_value,threshold_unit,description,is_active').order('created_at',{ascending:false}),
+   supabase.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
+  ]).then(([tradeResult,accountResult,workspaceResult,journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,profileResult,preferenceResult,supportResult,strategyResult,ruleResult,challengeResult]) => {
    if(!active)return;
    if(tradeResult.error || accountResult.error || workspaceResult.error || journalResult.error || propResult.error || transactionResult.error || goalResult.error || payoutResult.error || certificateResult.error || profileResult.error || preferenceResult.error || supportResult.error) setError(tradeResult.error?.message || accountResult.error?.message || workspaceResult.error?.message || journalResult.error?.message || propResult.error?.message || transactionResult.error?.message || goalResult.error?.message || payoutResult.error?.message || certificateResult.error?.message || profileResult.error?.message || preferenceResult.error?.message || supportResult.error?.message || 'Unable to load workspace data.');
    else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);setJournals((journalResult.data||[]) as JournalEntry[]);setPropFirms((propResult.data||[]) as PropFirm[]);setTransactions((transactionResult.data||[]) as FinancialTransaction[]);setGoals((goalResult.data||[]) as TradingGoal[]);setPayouts((payoutResult.data||[]) as Payout[]);setCertificates((certificateResult.data||[]) as Certificate[]);if(profileResult.data)setProfile(profileResult.data as Profile);if(preferenceResult.data)setPreferences(preferenceResult.data as Preferences);setSupportRequests((supportResult.data||[]) as SupportRequest[]);setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));}
@@ -152,7 +155,7 @@ export default function App() {
 
  async function refresh() {
   if(!supabase)return;
-  const [t,a,w,j,p,tx,g,po,cert,support] = await Promise.all([
+  const [t,a,w,j,p,tx,g,po,cert,support,strategiesResult,rulesResult,challengesResult] = await Promise.all([
    supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,trading_account_id,testing_workspace_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
    supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
@@ -162,7 +165,10 @@ export default function App() {
    supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
    supabase.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
    supabase.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
-   supabase.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50)
+   supabase.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50),
+   supabase.from('trading_strategies').select('id,name,environment,description,entry_rules,exit_rules,risk_rules').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
+   supabase.from('prop_firm_rules').select('id,prop_firm_account_id,rule_name,rule_type,threshold_value,threshold_unit,description,is_active').order('created_at',{ascending:false}),
+   supabase.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
   ]);
   if(!t.error&&t.data)setTrades(t.data as Trade[]);
   if(!a.error&&a.data){setAccounts(a.data as Account[]);if(!scopeId&&(environment==='personal'||environment==='prop_firm')&&a.data[0])setScopeId(a.data[0].id);}
@@ -174,6 +180,9 @@ export default function App() {
   if(!po.error&&po.data)setPayouts(po.data as Payout[]);
   if(!cert.error&&cert.data)setCertificates(cert.data as Certificate[]);
   if(!support.error&&support.data)setSupportRequests(support.data as SupportRequest[]);
+  if(!strategiesResult.error&&strategiesResult.data)setStrategies(strategiesResult.data as TradingStrategy[]);
+  if(!rulesResult.error&&rulesResult.data)setPropRules(rulesResult.data as PropFirmRule[]);
+  if(!challengesResult.error&&challengesResult.data)setChallenges(challengesResult.data as PropFirmChallenge[]);
  }
 
  async function saveTrade(event:FormEvent<HTMLFormElement>) {
