@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, BarChart3, BookOpen, CalendarDays, FlaskConical, Target, Wallet } from 'lucide-react';
 
