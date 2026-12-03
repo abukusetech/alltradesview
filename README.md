@@ -18,6 +18,8 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Environment-specific trading goals.
 - Position sizing and reward-to-risk calculator requiring user-supplied pip values.
 - Profile preferences, password update and reauthenticated permanent account deletion.
+- Authenticated support request submission and private ticket history.
+- Admin RBAC, subscription, support, activity-log and system-settings database foundations. The first admin must be provisioned through a trusted owner-level session; see supabase/ADMIN_SETUP.md.
 - Generated Supabase TypeScript schema, tracked SQL migrations and GitHub Actions build checks.
 
 ## Supabase
@@ -33,4 +35,4 @@ Run npm run typecheck, npm test, npm run lint and npm run build. GitHub Actions 
 Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual direction will be refined against the user's reference screenshots when provided.
 
 ## Remaining launch work
-Admin RBAC and admin console, subscriptions/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
+Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
