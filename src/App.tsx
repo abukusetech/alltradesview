@@ -20,10 +20,13 @@ type AdminProfile = {id:string;display_name:string|null;base_currency:string;cre
 type AdminSubscription = {id:string;user_id:string;plan_key:string;status:string;current_period_end:string|null};
 type AdminTicket = {id:string;user_id:string;subject:string;status:string;priority:string;created_at:string};
 type AdminActivity = {id:string;user_id:string|null;action:string;resource_type:string|null;created_at:string};
+type TradingStrategy = {id:string;name:string;environment:Environment;description:string|null;entry_rules:string|null;exit_rules:string|null;risk_rules:string|null};
+type PropFirmRule = {id:string;prop_firm_account_id:string;rule_name:string;rule_type:string;threshold_value:number|null;threshold_unit:string|null;description:string|null;is_active:boolean};
+type PropFirmChallenge = {id:string;prop_firm_account_id:string;phase_name:string;status:string;started_at:string|null;completed_at:string|null;starting_balance:number;current_balance:number|null;profit_target:number|null;daily_drawdown_limit:number|null;overall_drawdown_limit:number|null;notes:string|null};
 type Profile = {display_name:string|null;timezone:string;base_currency:string};
 type Preferences = {default_risk_percent:number|null;default_lot_size:number|null;preferred_session:string|null;theme:string;notifications_enabled:boolean};
 const environments:{id:Environment;label:string}[] = [{id:'personal',label:'Personal Trading'},{id:'prop_firm',label:'Prop Firm'},{id:'backtesting',label:'Backtesting'},{id:'forward_testing',label:'Forward Testing'}];
-const navigation = [{title:'Workspace',items:[['Overview',LayoutDashboard],['Trade journal',BookOpen],['Trading accounts',Wallet],['Performance',ChartNoAxesCombined]]},{title:'Management',items:[['Prop firms',BriefcaseBusiness],['Payouts',Wallet],['Certificates',ClipboardList],['Backtesting',FlaskConical],['Forward testing',Activity],['Financial records',ClipboardList],['Goals',Target],['Risk calculator',Target]]},{title:'Resources',items:[['Settings',Settings],['Help & support',CircleHelp]]}] as const;
+const navigation = [{title:'Workspace',items:[['Overview',LayoutDashboard],['Trade journal',BookOpen],['Strategies',BookOpen],['Trading accounts',Wallet],['Performance',ChartNoAxesCombined]]},{title:'Management',items:[['Prop firms',BriefcaseBusiness],['Prop firm rules',BriefcaseBusiness],['Challenges',Target],['Payouts',Wallet],['Certificates',ClipboardList],['Backtesting',FlaskConical],['Forward testing',Activity],['Financial records',ClipboardList],['Goals',Target],['Risk calculator',Target]]},{title:'Resources',items:[['Settings',Settings],['Help & support',CircleHelp]]}] as const;
 const money = (value:number,currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(value);
 
 export default function App() {
@@ -49,6 +52,9 @@ export default function App() {
  const [workspaces,setWorkspaces] = useState<TestingWorkspace[]>([]);
  const [journals,setJournals] = useState<JournalEntry[]>([]);
  const [propFirms,setPropFirms] = useState<PropFirm[]>([]);
+ const [strategies,setStrategies] = useState<TradingStrategy[]>([]);
+ const [propRules,setPropRules] = useState<PropFirmRule[]>([]);
+ const [challenges,setChallenges] = useState<PropFirmChallenge[]>([]);
  const [transactions,setTransactions] = useState<FinancialTransaction[]>([]);
  const [goals,setGoals] = useState<TradingGoal[]>([]);
  const [payouts,setPayouts] = useState<Payout[]>([]);
@@ -66,6 +72,9 @@ export default function App() {
  const [showJournal,setShowJournal] = useState(false);
  const [editingJournal,setEditingJournal] = useState<JournalEntry|null>(null);
  const [showPropFirm,setShowPropFirm] = useState(false);
+ const [showStrategy,setShowStrategy] = useState(false);
+ const [showRule,setShowRule] = useState(false);
+ const [showChallenge,setShowChallenge] = useState(false);
  const [editingPropFirm,setEditingPropFirm] = useState<PropFirm|null>(null);
  const [showTransaction,setShowTransaction] = useState(false);
  const [editingTransaction,setEditingTransaction] = useState<FinancialTransaction|null>(null);
