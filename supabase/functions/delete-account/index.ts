@@ -33,7 +33,7 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const token = authorization.replace(/^Bearer\\s+/i, '');
+  const token = authorization.replace(/^Bearer\s+/i, '');
   const userClient = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -41,6 +41,13 @@ Deno.serve(async (request: Request) => {
   const { data: { user }, error: userError } = await userClient.auth.getUser(token);
   if (userError || !user) {
     return new Response(JSON.stringify({ error: "Invalid or expired session" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+  const authTime = Number(claimsData?.claims?.auth_time ?? 0);
+  if (claimsError || !authTime || Date.now() / 1000 - authTime > 600) {
+    return new Response(JSON.stringify({ error: "Reauthentication is required within the last 10 minutes" }), {
       status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
