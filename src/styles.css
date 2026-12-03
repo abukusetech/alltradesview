@@ -32,3 +32,5 @@
 
 .scope-select{height:38px;min-width:145px;max-width:220px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#554b60;font-size:10px;font-weight:600}
 @media(max-width:760px){.scope-select{width:100%;max-width:none}}
+
+.brand-mark img{width:100%;height:100%;display:block;object-fit:contain;padding:3px;position:relative;z-index:1}
