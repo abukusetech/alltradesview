@@ -231,3 +231,46 @@ html,body{color-scheme:light;}
 .session-bar-row>b{text-align:right;color:var(--text,#443b50);font-size:9px}
 @media(max-width:1100px){.overview-visuals{grid-template-columns:1fr 1fr}.overview-trend-card{grid-column:1/-1}}
 @media(max-width:760px){.overview-visuals{grid-template-columns:1fr}.overview-trend-card{grid-column:auto}.overview-visual-card{padding:15px}}
+
+/* Prop firm risk-control centre */
+.prop-risk-centre{margin:17px 0 20px;padding:20px;border:1px solid var(--border,#e9e4ef);border-radius:15px;background:var(--panel,#fff);box-shadow:0 5px 22px #2414380a}
+.prop-risk-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:17px}
+.prop-risk-header h2{margin:5px 0 4px;color:var(--text,#2e2639);font-size:18px}
+.prop-risk-header p{margin:0;color:var(--muted,#81788d);font-size:11px}
+.prop-risk-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #8b6bd133;border-radius:20px;background:#8b6bd10b;color:#6b528e;font-size:8px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.prop-risk-live i{width:7px;height:7px;border-radius:50%;background:#8b6bd1}
+.prop-risk-status-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.prop-risk-status{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px;padding:12px 14px;border:1px solid;border-radius:10px}
+.prop-risk-status>span{font-size:9px;font-weight:800;letter-spacing:.08em}
+.prop-risk-status>strong{font-size:12px;letter-spacing:.05em}
+.prop-risk-status>small{grid-column:1/-1;font-size:10px;opacity:.8}
+.prop-risk-status.good{color:#27784f;border-color:#4da77a44;background:#4da77a0d}
+.prop-risk-status.caution{color:#9b6a16;border-color:#d7a13b66;background:#d7a13b12}
+.prop-risk-status.danger{color:#b43c4c;border-color:#d46c7866;background:#d46c7812}
+.prop-risk-status.unconfigured{color:#71677e;border-color:#a99eb544;background:#a99eb50d}
+.prop-risk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prop-risk-card{min-width:0;padding:15px;border:1px solid var(--border,#e9e4ef);border-radius:11px;background:var(--surface,#fff)}
+.prop-risk-card-title{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted,#81788d);font-size:9px;font-weight:800;letter-spacing:.06em}
+.risk-pill{padding:4px 7px;border-radius:20px;font-size:8px;letter-spacing:.04em}
+.risk-pill.good{background:#4da77a18;color:#27784f}
+.risk-pill.caution{background:#d7a13b20;color:#9b6a16}
+.risk-pill.danger{background:#d46c781c;color:#b43c4c}
+.risk-pill.unconfigured,.risk-pill.neutral{background:#a99eb51c;color:#71677e}
+.prop-risk-number{margin-top:16px;color:var(--text,#2e2639);font-size:clamp(19px,2vw,27px);font-weight:750;letter-spacing:-.04em}
+.prop-risk-sub{min-height:28px;margin-top:4px;color:var(--muted,#81788d);font-size:9px;line-height:1.5}
+.prop-risk-track{height:8px;margin:14px 0 13px;overflow:hidden;border-radius:20px;background:#eeeaf2}
+.prop-risk-track i{display:block;height:100%;border-radius:20px;background:#8b6bd1;transition:width .3s ease}
+.prop-risk-track i.good{background:#4da77a}
+.prop-risk-track i.caution{background:#d7a13b}
+.prop-risk-track i.danger{background:#d46c78}
+.prop-risk-track i.exposure{background:#8b6bd1}
+.prop-risk-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prop-risk-stats>span{display:flex;flex-direction:column;gap:3px;color:var(--muted,#81788d);font-size:9px}
+.prop-risk-stats b{color:var(--text,#2e2639);font-size:12px}
+.prop-risk-stats small{font-size:8px;line-height:1.4}
+.prop-risk-footer{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:11px 12px;border-radius:9px;background:#8b6bd10c;color:#665183}
+.prop-risk-footer svg{flex:0 0 auto;margin-top:1px}
+.prop-risk-footer p{margin:0;font-size:9px;line-height:1.65}
+.prop-risk-config-hint,.prop-risk-notice{margin-top:11px;padding:11px 12px;border:1px solid #d7a13b55;border-radius:9px;background:#d7a13b0d;color:#87601e;font-size:10px;line-height:1.6}
+@media(max-width:1050px){.prop-risk-grid{grid-template-columns:1fr 1fr}.prop-risk-card:last-child{grid-column:1/-1}}
+@media(max-width:650px){.prop-risk-centre{padding:14px}.prop-risk-header{flex-direction:column}.prop-risk-status-row,.prop-risk-grid{grid-template-columns:1fr}.prop-risk-card:last-child{grid-column:auto}.prop-risk-number{font-size:24px}}
