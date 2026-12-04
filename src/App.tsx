@@ -450,6 +450,8 @@ export default function App() {
  async function deletePropFirm(firm:PropFirm) {
   if(!supabase)return;
   const linkedAccountId=firm.trading_account_id;
+  let tradeCount=0;
+  let transactionCount=0;
   if(linkedAccountId){
    const [tradeCheck,transactionCheck]=await Promise.all([
     supabase.from('trades').select('id',{count:'exact',head:true}).eq('trading_account_id',linkedAccountId),
@@ -457,25 +459,27 @@ export default function App() {
    ]);
    const checkError=tradeCheck.error||transactionCheck.error;
    if(checkError){setError('Could not verify linked trading records: '+checkError.message);return;}
-   const tradeCount=tradeCheck.count||0;
-   const transactionCount=transactionCheck.count||0;
-   if(tradeCount||transactionCount){
-    setError('This prop firm account cannot be deleted because its linked trading account contains '+tradeCount+' trade(s) and '+transactionCount+' financial record(s). Nothing was deleted. Reassign or remove those records first.');
-    return;
-   }
+   tradeCount=tradeCheck.count||0;
+   transactionCount=transactionCheck.count||0;
   }
-  if(!window.confirm('Permanently delete '+firm.firm_name+(firm.program_name?' · '+firm.program_name:'')+'? Its linked challenges, rules, payouts and empty trading account will also be deleted. This cannot be undone.'))return;
+  if(!window.confirm('PERMANENTLY DELETE '+firm.firm_name+(firm.program_name?' · '+firm.program_name:'')+'?\\n\\nThis will also permanently delete '+tradeCount+' linked trade(s), '+transactionCount+' financial record(s), its trading account, challenges, rules and payouts.\\n\\nThis action cannot be undone.'))return;
+  if(linkedAccountId){
+   const tradeDelete=await supabase.from('trades').delete().eq('trading_account_id',linkedAccountId);
+   if(tradeDelete.error){setError('Could not delete linked trades: '+tradeDelete.error.message);return;}
+   const transactionDelete=await supabase.from('financial_transactions').delete().eq('trading_account_id',linkedAccountId);
+   if(transactionDelete.error){setError('Trades were deleted, but linked financial records could not be deleted: '+transactionDelete.error.message);await refresh();return;}
+  }
   const payoutDelete=await supabase.from('payouts').delete().eq('prop_firm_account_id',firm.id);
-  if(payoutDelete.error){setError('Could not delete linked payouts: '+payoutDelete.error.message);return;}
+  if(payoutDelete.error){setError('Could not delete linked payouts: '+payoutDelete.error.message);await refresh();return;}
   const challengeDelete=await supabase.from('prop_firm_challenges').delete().eq('prop_firm_account_id',firm.id);
-  if(challengeDelete.error){setError('Could not delete linked challenges: '+challengeDelete.error.message);return;}
+  if(challengeDelete.error){setError('Could not delete linked challenges: '+challengeDelete.error.message);await refresh();return;}
   const ruleDelete=await supabase.from('prop_firm_rules').delete().eq('prop_firm_account_id',firm.id);
-  if(ruleDelete.error){setError('Could not delete linked rules: '+ruleDelete.error.message);return;}
+  if(ruleDelete.error){setError('Could not delete linked rules: '+ruleDelete.error.message);await refresh();return;}
   const {error:firmError}=await supabase.from('prop_firm_accounts').delete().eq('id',firm.id);
-  if(firmError){setError('Could not delete prop firm account: '+firmError.message);return;}
+  if(firmError){setError('Could not delete prop firm account: '+firmError.message);await refresh();return;}
   if(linkedAccountId){
    const {error:accountError}=await supabase.from('trading_accounts').delete().eq('id',linkedAccountId);
-   if(accountError){setError('The prop firm profile was deleted, but its empty linked trading account could not be deleted: '+accountError.message);await refresh();return;}
+   if(accountError){setError('The prop firm profile and linked records were deleted, but its trading account could not be deleted: '+accountError.message);await refresh();return;}
    if(scopeId===linkedAccountId)setScopeId('');
   }
   await refresh();
@@ -539,21 +543,33 @@ export default function App() {
   const [tradeCheck,transactionCheck,firmCheck]=await Promise.all([
    supabase.from('trades').select('id',{count:'exact',head:true}).eq('trading_account_id',id),
    supabase.from('financial_transactions').select('id',{count:'exact',head:true}).eq('trading_account_id',id),
-   supabase.from('prop_firm_accounts').select('id',{count:'exact',head:true}).eq('trading_account_id',id)
+   supabase.from('prop_firm_accounts').select('id,firm_name,program_name').eq('trading_account_id',id)
   ]);
   const checkError=tradeCheck.error||transactionCheck.error||firmCheck.error;
-  if(checkError){setError(checkError.message);return;}
+  if(checkError){setError('Could not verify records linked to this account: '+checkError.message);return;}
   const linkedTrades=tradeCheck.count||0;
   const linkedTransactions=transactionCheck.count||0;
-  const linkedFirmProfiles=firmCheck.count||0;
-  if(linkedTrades||linkedTransactions||linkedFirmProfiles){
-   setError('This account cannot be deleted yet because it has linked records ('+linkedTrades+' trades, '+linkedTransactions+' financial records, '+linkedFirmProfiles+' prop firm profiles). Remove or reassign those records first. Nothing has been deleted.');
-   return;
-  }
+  const linkedFirms=firmCheck.data||[];
   const account=accounts.find(item=>item.id===id);
-  if(!window.confirm('Permanently delete trading account "'+(account?.name||'')+'"? This cannot be undone. Accounts with linked records are protected.'))return;
+  const firmNames=linkedFirms.map(firm=>firm.firm_name+(firm.program_name?' · '+firm.program_name:'')).join(', ');
+  const message='PERMANENTLY DELETE "'+(account?.name||'this trading account')+'"?\\n\\nThis will permanently delete '+linkedTrades+' trade(s), '+linkedTransactions+' financial record(s), '+linkedFirms.length+' linked prop firm profile(s)'+(firmNames?' ('+firmNames+')':'')+', and their associated challenges, rules and payouts.\\n\\nThis action cannot be undone.';
+  if(!window.confirm(message))return;
+  const tradeDelete=await supabase.from('trades').delete().eq('trading_account_id',id);
+  if(tradeDelete.error){setError('Could not delete linked trades: '+tradeDelete.error.message);return;}
+  const transactionDelete=await supabase.from('financial_transactions').delete().eq('trading_account_id',id);
+  if(transactionDelete.error){setError('Trades were deleted, but linked financial records could not be deleted: '+transactionDelete.error.message);await refresh();return;}
+  for(const firm of linkedFirms){
+   const payoutDelete=await supabase.from('payouts').delete().eq('prop_firm_account_id',firm.id);
+   if(payoutDelete.error){setError('Trading records were deleted, but linked payouts could not be deleted: '+payoutDelete.error.message);await refresh();return;}
+   const challengeDelete=await supabase.from('prop_firm_challenges').delete().eq('prop_firm_account_id',firm.id);
+   if(challengeDelete.error){setError('Trading records were deleted, but linked challenges could not be deleted: '+challengeDelete.error.message);await refresh();return;}
+   const ruleDelete=await supabase.from('prop_firm_rules').delete().eq('prop_firm_account_id',firm.id);
+   if(ruleDelete.error){setError('Trading records were deleted, but linked rules could not be deleted: '+ruleDelete.error.message);await refresh();return;}
+   const profileDelete=await supabase.from('prop_firm_accounts').delete().eq('id',firm.id);
+   if(profileDelete.error){setError('Trading records and dependent prop firm data were deleted, but a prop firm profile could not be deleted: '+profileDelete.error.message);await refresh();return;}
+  }
   const {error:deleteError}=await supabase.from('trading_accounts').delete().eq('id',id);
-  if(deleteError){setError(deleteError.message);return;}
+  if(deleteError){setError('Linked records were deleted, but the trading account could not be deleted: '+deleteError.message);await refresh();return;}
   if(scopeId===id)setScopeId(accounts.find(item=>item.id!==id)?.id||'');
   await refresh();
  }
