@@ -518,6 +518,8 @@ export default function App() {
  const deposits=selectedCashflows.filter(tx=>['deposit','income','other_income'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const withdrawals=selectedCashflows.filter(tx=>['withdrawal','expense','fee','commission','other_expense'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const estimatedBalance=(Number(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0))+deposits-withdrawals+metrics.netPnl;
+ const selectedPropFirm=environment==='prop_firm'?propFirms.find(firm=>firm.trading_account_id===activeScopeId)||propFirms[0]:undefined;
+ const selectedChallenge=selectedPropFirm?challenges.find(challenge=>challenge.prop_firm_account_id===selectedPropFirm.id&&['in_progress','not_started'].includes(challenge.status)):undefined;
  const greeting=(()=>{const hour=new Date().getHours();return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';})();
  const displayName=profile.display_name?.trim()||session.user.email?.split('@')[0]||'Trader';
  const avatarInitial=(displayName||session.user.email||'T')[0].toUpperCase();
@@ -545,7 +547,7 @@ export default function App() {
       <Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail={metrics.closed?metrics.wins+' wins · '+metrics.losses+' losses':'Calculated from closed trades'} icon={Target}/>
       <Metric label="Profit factor" value={metrics.profitFactor===null?'—':metrics.profitFactor.toFixed(2)} detail="Gross profit ÷ gross loss" icon={Activity}/>
       <Metric label="Trades recorded" value={String(scopedTrades.length)} detail={scopedTrades.filter(t=>t.status==='open').length+' currently open'} icon={BookOpen}/>
-     </div><OverviewVisuals trades={scopedTrades}/><div className="content-grid">
+     </div>{environment==='prop_firm'&&<PropFirmRiskPanel firm={selectedPropFirm} challenge={selectedChallenge} trades={scopedTrades} balance={estimatedBalance} timezone={profile.timezone} currency={selectedCurrency}/>}<OverviewVisuals trades={scopedTrades}/><div className="content-grid">
       <section className="panel"><div className="panel-header"><div><h2>Recent trades</h2><p>Your latest recorded positions</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>View journal <Link2 size={15}/></button></div><TradeTable trades={scopedTrades.slice(0,6)} currency={accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD'}/></section>
       <section className="panel"><div className="panel-header"><div><h2>{environment==='backtesting'||environment==='forward_testing'?'Testing workspaces':'Trading accounts'}</h2><p>{environment==='backtesting'||environment==='forward_testing'?'Dedicated test records and strategies':'Accounts in this environment'}</p></div>{(environment==='backtesting'||environment==='forward_testing')?<button className="icon-button" onClick={()=>{setEditingWorkspace(null);setShowWorkspace(true);}}><Plus size={17}/></button>:<button className="icon-button" onClick={()=>setShowAccount(true)}><Plus size={17}/></button>}</div>{environment==='backtesting'||environment==='forward_testing'?(workspaces.length?<div className="account-list">{workspaces.map(w=><div className="account-item" key={w.id}><div className="account-icon"><FlaskConical size={17}/></div><div className="account-info"><b>{w.name}</b><small>{w.instrument||'Instrument not set'} · {w.strategy_name||'Strategy not set'}</small></div><strong>{money(w.starting_balance,w.currency)}</strong><button className="text-button" onClick={()=>{setEditingWorkspace(w);setShowWorkspace(true);}}>Edit</button><button className="button button-danger button-compact" title="Delete workspace" onClick={()=>void deleteWorkspace(w)}>Delete</button></div>)}</div>:<EmptyState title="No testing workspace yet" body="Create a dedicated workspace before recording test trades." action="Add workspace" onClick={()=>setShowWorkspace(true)}/>):accounts.length?<div className="account-list">{accounts.slice(0,5).map(account=><AccountRow account={account} key={account.id} onEdit={()=>{setEditingAccount(account);setShowAccount(true);}} onArchive={()=>void archiveAccount(account.id)} onSetDefault={()=>void setDefaultAccount(account.id)}/>)}</div>:<EmptyState title="No trading accounts yet" body="Create an account to organise trades and balances." action="Add an account" onClick={()=>setShowAccount(true)}/>}</section>
      </div><section className="panel"><div className="panel-header"><div><h2>Trading journal</h2><p>Your recorded trades and reflections live here.</p></div><button className="text-button" onClick={()=>setPage('Trade journal')}>Open journal <Link2 size={15}/></button></div><EmptyState title="Build your trading record" body="Record a trade with its setup, execution and outcome. Your performance metrics update from saved records only." action="Record your first trade" onClick={()=>setShowTrade(true)}/></section></>}
@@ -653,6 +655,44 @@ function OverviewVisuals({trades}:{trades:Trade[]}){
  </section>;
 }
 
+
+
+function PropFirmRiskPanel({firm,challenge,trades,balance,timezone,currency}:{firm:PropFirm|undefined;challenge:PropFirmChallenge|undefined;trades:Trade[];balance:number;timezone:string;currency:string}){
+ const accountSize=challenge?.starting_balance||firm?.account_size||0;
+ const dailyLimitPercent=challenge?.daily_drawdown_limit??firm?.daily_loss_limit??null;
+ const overallLimitPercent=challenge?.overall_drawdown_limit??firm?.max_loss_limit??null;
+ const dayKey=(date:Date)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}catch{return date.toISOString().slice(0,10);}};
+ const today=dayKey(new Date());
+ const todayTrades=trades.filter(trade=>trade.status==='closed'&&trade.closed_at&&dayKey(new Date(trade.closed_at))===today);
+ const dailyNet=todayTrades.reduce((sum,trade)=>sum+Number(trade.net_pnl||0),0);
+ const dailyLoss=Math.max(0,-dailyNet);
+ const openRisk=trades.filter(trade=>trade.status==='open').reduce((sum,trade)=>sum+Math.max(0,Number(trade.risk_amount||0)),0);
+ const dailyLimit=dailyLimitPercent===null?null:accountSize*dailyLimitPercent/100;
+ const overallLimit=overallLimitPercent===null?null:accountSize*overallLimitPercent/100;
+ const overallLoss=Math.max(0,accountSize-balance);
+ const dailyUsed=dailyLimit?dailyLoss/dailyLimit*100:null;
+ const overallUsed=overallLimit?overallLoss/overallLimit*100:null;
+ const status=(used:number|null)=>used===null?'SET LIMIT':used>=100?'DANGER':used>=80?'CAUTION':'GOOD';
+ const overallStatus=status(overallUsed),dailyStatus=status(dailyUsed);
+ const statusClass=(value:string)=>value==='DANGER'?'danger':value==='CAUTION'?'caution':value==='GOOD'?'good':'unconfigured';
+ const bar=(used:number|null)=>Math.min(100,Math.max(0,used??0));
+ const dailyRemaining=dailyLimit===null?null:Math.max(0,dailyLimit-dailyLoss);
+ const overallRemaining=overallLimit===null?null:Math.max(0,overallLimit-overallLoss);
+ const fmt=(value:number)=>money(value,currency);
+ return <section className="prop-risk-centre">
+  <div className="prop-risk-header"><div><span className="eyebrow">PROP FIRM RISK CONTROL</span><h2>Account protection centre</h2><p>{firm?firm.firm_name+' · '+(firm.program_name||firm.phase||'Prop firm account'):'Select or configure a prop firm account'} · Daily figures reset by {timezone||'UTC'} account timezone</p></div><span className="prop-risk-live"><i/> RECORD-BASED MONITORING</span></div>
+  {!firm?<div className="prop-risk-notice">No prop firm profile is linked to this trading account. Add or link one under <b>Prop firms</b> to activate rule monitoring.</div>:<>
+   <div className="prop-risk-status-row"><div className={'prop-risk-status '+statusClass(dailyStatus)}><span>DAILY LOSS STATUS</span><strong>{dailyStatus==='GOOD'?'GOOD':dailyStatus==='CAUTION'?'CAUTION':dailyStatus==='DANGER'?'DANGER':'LIMIT NOT SET'}</strong><small>{dailyUsed===null?'Set the daily loss limit in Prop firms':dailyUsed>=100?'Daily limit reached or exceeded':dailyUsed>=80?'Approaching daily loss limit':'Within configured daily limit'}</small></div><div className={'prop-risk-status '+statusClass(overallStatus)}><span>OVERALL LOSS STATUS</span><strong>{overallStatus==='GOOD'?'GOOD':overallStatus==='CAUTION'?'CAUTION':overallStatus==='DANGER'?'DANGER':'LIMIT NOT SET'}</strong><small>{overallUsed===null?'Set maximum loss limit in Prop firms':overallUsed>=100?'Maximum loss limit reached or exceeded':overallUsed>=80?'Approaching maximum loss limit':'Within configured maximum loss limit'}</small></div></div>
+   <div className="prop-risk-grid">
+    <article className="prop-risk-card"><div className="prop-risk-card-title"><span>DAILY LOSS LIMIT</span><b className={'risk-pill '+statusClass(dailyStatus)}>{dailyStatus}</b></div><div className="prop-risk-number">{dailyLimit===null?'Not set':fmt(dailyLimit)}</div><div className="prop-risk-sub">Limit {dailyLimitPercent===null?'':dailyLimitPercent+'% of '+fmt(accountSize)}</div><div className="prop-risk-track"><i className={statusClass(dailyStatus)} style={{width:bar(dailyUsed)+'%'}}/></div><div className="prop-risk-stats"><span>Used <b>{dailyUsed===null?'—':dailyUsed.toFixed(1)+'%'}</b><small>{fmt(dailyLoss)} realised net loss</small></span><span>Remaining <b>{dailyRemaining===null?'—':fmt(dailyRemaining)}</b><small>After today's closed trades</small></span></div></article>
+    <article className="prop-risk-card"><div className="prop-risk-card-title"><span>MAXIMUM DRAWDOWN</span><b className={'risk-pill '+statusClass(overallStatus)}>{overallStatus}</b></div><div className="prop-risk-number">{overallLimit===null?'Not set':fmt(overallLimit)}</div><div className="prop-risk-sub">Maximum loss {overallLimitPercent===null?'':overallLimitPercent+'% of '+fmt(accountSize)}</div><div className="prop-risk-track"><i className={statusClass(overallStatus)} style={{width:bar(overallUsed)+'%'}}/></div><div className="prop-risk-stats"><span>Loss from start <b>{overallUsed===null?'—':overallUsed.toFixed(1)+'%'}</b><small>{fmt(overallLoss)} below starting balance</small></span><span>Room left <b>{overallRemaining===null?'—':fmt(overallRemaining)}</b><small>Before configured limit</small></span></div></article>
+    <article className="prop-risk-card"><div className="prop-risk-card-title"><span>OPEN TRADE RISK</span><b className="risk-pill neutral">EXPOSURE</b></div><div className="prop-risk-number">{fmt(openRisk)}</div><div className="prop-risk-sub">{trades.filter(trade=>trade.status==='open').length} open positions · recorded stop-risk amounts</div><div className="prop-risk-track"><i className="exposure" style={{width:dailyLimit?bar(openRisk/dailyLimit*100)+'%':'0%'}}/></div><div className="prop-risk-stats"><span>Of daily limit <b>{dailyLimit?((openRisk/dailyLimit)*100).toFixed(1)+'%':'—'}</b><small>Planned risk, not live floating P&amp;L</small></span><span>Today's closed <b>{fmt(dailyNet)}</b><small>{todayTrades.length} closed today</small></span></div></article>
+   </div>
+   <div className="prop-risk-footer"><ShieldCheck size={17}/><p><b>Risk monitor guidance:</b> GOOD below 80% of a configured limit; CAUTION at 80–99%; DANGER at 100% or more. Daily loss uses recorded closed-trade net P&amp;L. Open-trade risk is shown separately. Live broker equity, floating P&amp;L and intraday peak-to-trough drawdown are not available from these journal records.</p></div>
+   {(dailyLimit===null||overallLimit===null)&&<div className="prop-risk-config-hint">Some limits are not configured. Open <b>Prop firms</b> and edit this account to enter its exact daily loss and maximum loss percentages. Challenge-specific limits override the firm profile when saved.</div>}
+  </>}
+ </section>;
+}
 
 function AdminConsole(){
  const [profiles,setProfiles]=useState<AdminProfile[]>([]);
