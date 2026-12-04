@@ -518,7 +518,7 @@ export default function App() {
  const deposits=selectedCashflows.filter(tx=>['deposit','income','other_income'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const withdrawals=selectedCashflows.filter(tx=>['withdrawal','expense','fee','commission','other_expense'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const estimatedBalance=(Number(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0))+deposits-withdrawals+metrics.netPnl;
- const selectedPropFirm=environment==='prop_firm'?propFirms.find(firm=>firm.trading_account_id===activeScopeId)||propFirms[0]:undefined;
+ const selectedPropFirm=environment==='prop_firm'?propFirms.find(firm=>firm.trading_account_id===activeScopeId):undefined;
  const selectedChallenge=selectedPropFirm?challenges.find(challenge=>challenge.prop_firm_account_id===selectedPropFirm.id&&['in_progress','not_started'].includes(challenge.status)):undefined;
  const greeting=(()=>{const hour=new Date().getHours();return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';})();
  const displayName=profile.display_name?.trim()||session.user.email?.split('@')[0]||'Trader';
