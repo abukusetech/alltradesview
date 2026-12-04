@@ -332,6 +332,7 @@ export type Database = {
           profit_target: number | null
           program_name: string | null
           start_date: string | null
+          trading_account_environment: Database['public']['Enums']['trading_environment']
           trading_account_id: string | null
           updated_at: string
           user_id: string
@@ -357,6 +358,7 @@ export type Database = {
           profit_target?: number | null
           program_name?: string | null
           start_date?: string | null
+          trading_account_environment?: Database['public']['Enums']['trading_environment']
           trading_account_id?: string | null
           updated_at?: string
           user_id: string
