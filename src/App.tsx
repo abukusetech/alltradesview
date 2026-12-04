@@ -120,27 +120,55 @@ export default function App() {
   if (!session || !supabase) return;
   let active = true;
   setDataLoading(true); setError('');
-  Promise.all([
-   supabase.from('trades').select('id,symbol,direction,status,opened_at,closed_at,entry_price,exit_price,stop_loss,take_profit,volume_lots,gross_pnl,commission,swap,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id,plan_followed,emotion_tag,duration_hours,risk_pips,net_pips,planned_rr,realized_r,outcome,account_balance_after').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
-   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker,is_default').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
-   supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment).order('created_at',{ascending:false}),
-   supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
-   supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit,drawdown_type,drawdown_basis,consistency_rule_percent,max_daily_profit_percent,min_trading_days,max_trading_days').eq('trading_account_environment',environment).order('created_at',{ascending:false}),
-   supabase.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
-   supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
-   supabase.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
-   supabase.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
-   supabase.from('profiles').select('display_name,timezone,base_currency,avatar_path').eq('id',session.user.id).maybeSingle(),
-   supabase.from('user_preferences').select('default_risk_percent,default_lot_size,preferred_session,theme,notifications_enabled').eq('user_id',session.user.id).maybeSingle(),
-   supabase.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50),
-   supabase.from('trading_strategies').select('id,name,environment,description,entry_rules,exit_rules,risk_rules').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
-   supabase.from('prop_firm_rules').select('id,prop_firm_account_id,rule_name,rule_type,threshold_value,threshold_unit,description,is_active').order('created_at',{ascending:false}),
-   supabase.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
-  ]).then(([tradeResult,accountResult,workspaceResult,journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,profileResult,preferenceResult,supportResult,strategyResult,ruleResult,challengeResult]) => {
+  const client=supabase;
+  const coreLoad=async()=>{
+   const [tradeResult,accountResult,workspaceResult]=await Promise.all([
+    client.from('trades').select('id,symbol,direction,status,opened_at,closed_at,entry_price,exit_price,stop_loss,take_profit,volume_lots,gross_pnl,commission,swap,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id,plan_followed,emotion_tag,duration_hours,risk_pips,net_pips,planned_rr,realized_r,outcome,account_balance_after').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+    client.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker,is_default').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
+    client.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment)
+   ]);
    if(!active)return;
-   if(tradeResult.error || accountResult.error || workspaceResult.error || journalResult.error || propResult.error || transactionResult.error || goalResult.error || payoutResult.error || certificateResult.error || profileResult.error || preferenceResult.error || supportResult.error || strategyResult.error || ruleResult.error || challengeResult.error) setError(tradeResult.error?.message || accountResult.error?.message || workspaceResult.error?.message || journalResult.error?.message || propResult.error?.message || transactionResult.error?.message || goalResult.error?.message || payoutResult.error?.message || certificateResult.error?.message || profileResult.error?.message || preferenceResult.error?.message || supportResult.error?.message || strategyResult.error?.message || ruleResult.error?.message || challengeResult.error?.message || 'Unable to load workspace data.');
-   else {setTrades((tradeResult.data||[]) as Trade[]);setAccounts((accountResult.data||[]) as Account[]);setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);setJournals((journalResult.data||[]) as JournalEntry[]);setPropFirms((propResult.data||[]) as PropFirm[]);setTransactions((transactionResult.data||[]) as FinancialTransaction[]);setGoals((goalResult.data||[]) as TradingGoal[]);setPayouts((payoutResult.data||[]) as Payout[]);setCertificates((certificateResult.data||[]) as Certificate[]);void resolveCertificateThumbs((certificateResult.data||[]) as Certificate[]);if(profileResult.data){const savedProfile=profileResult.data as Profile;setProfile(savedProfile);setAvatarUrl('');if(savedProfile.avatar_path)supabase?.storage.from('alltradesview-private').createSignedUrl(savedProfile.avatar_path,3600).then(({data,error:avatarError})=>{if(active&&data?.signedUrl)setAvatarUrl(data.signedUrl);else if(active&&avatarError)setError(avatarError.message);});}if(preferenceResult.data)setPreferences(preferenceResult.data as Preferences);setSupportRequests((supportResult.data||[]) as SupportRequest[]);setStrategies((strategyResult.data||[]) as TradingStrategy[]);setPropRules((ruleResult.data||[]) as PropFirmRule[]);setChallenges((challengeResult.data||[]) as PropFirmChallenge[]);setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));}
+   if(tradeResult.error||accountResult.error||workspaceResult.error)setError(tradeResult.error?.message||accountResult.error?.message||workspaceResult.error?.message||'Unable to load workspace data.');
+   else {
+    setTrades((tradeResult.data||[]) as Trade[]);
+    setAccounts((accountResult.data||[]) as Account[]);
+    setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);
+    setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));
+   }
    setDataLoading(false);
+  };
+  void coreLoad();
+  void Promise.all([
+   client.from('profiles').select('display_name,timezone,base_currency,avatar_path').eq('id',session.user.id).maybeSingle(),
+   client.from('user_preferences').select('default_risk_percent,default_lot_size,preferred_session,theme,notifications_enabled').eq('user_id',session.user.id).maybeSingle()
+  ]).then(([profileResult,preferenceResult])=>{
+   if(!active)return;
+   if(profileResult.data){const savedProfile=profileResult.data as Profile;setProfile(savedProfile);if(savedProfile.avatar_path)void client.storage.from('alltradesview-private').createSignedUrl(savedProfile.avatar_path,3600).then(({data})=>{if(active&&data?.signedUrl)setAvatarUrl(data.signedUrl);});}
+   if(preferenceResult.data)setPreferences(preferenceResult.data as Preferences);
+  });
+  void Promise.all([
+   client.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
+   client.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit,drawdown_type,drawdown_basis,consistency_rule_percent,max_daily_profit_percent,min_trading_days,max_trading_days').eq('trading_account_environment',environment).order('created_at',{ascending:false}),
+   client.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
+   client.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
+   client.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
+   client.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
+   client.from('support_requests').select('id,subject,message,status,priority,created_at').order('created_at',{ascending:false}).limit(50),
+   client.from('trading_strategies').select('id,name,environment,description,entry_rules,exit_rules,risk_rules').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
+   client.from('prop_firm_rules').select('id,prop_firm_account_id,rule_name,rule_type,threshold_value,threshold_unit,description,is_active').order('created_at',{ascending:false}),
+   client.from('prop_firm_challenges').select('id,prop_firm_account_id,phase_name,status,started_at,completed_at,starting_balance,current_balance,profit_target,daily_drawdown_limit,overall_drawdown_limit,notes').order('created_at',{ascending:false})
+  ]).then(([journalResult,propResult,transactionResult,goalResult,payoutResult,certificateResult,supportResult,strategyResult,ruleResult,challengeResult])=>{
+   if(!active)return;
+   if(journalResult.data)setJournals(journalResult.data as JournalEntry[]);
+   if(propResult.data)setPropFirms(propResult.data as PropFirm[]);
+   if(transactionResult.data)setTransactions(transactionResult.data as FinancialTransaction[]);
+   if(goalResult.data)setGoals(goalResult.data as TradingGoal[]);
+   if(payoutResult.data)setPayouts(payoutResult.data as Payout[]);
+   if(certificateResult.data){setCertificates(certificateResult.data as Certificate[]);void resolveCertificateThumbs(certificateResult.data as Certificate[]);}
+   if(supportResult.data)setSupportRequests(supportResult.data as SupportRequest[]);
+   if(strategyResult.data)setStrategies(strategyResult.data as TradingStrategy[]);
+   if(ruleResult.data)setPropRules(ruleResult.data as PropFirmRule[]);
+   if(challengeResult.data)setChallenges(challengeResult.data as PropFirmChallenge[]);
   });
   return () => {active=false;};
  },[session,environment]);
