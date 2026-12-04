@@ -180,8 +180,8 @@ export default function App() {
  async function refresh() {
   if(!supabase)return;
   const [t,a,w,j,p,tx,g,po,cert,support,strategiesResult,rulesResult,challengesResult] = await Promise.all([
-   supabase.from('trades').select('id,symbol,direction,status,opened_at,entry_price,exit_price,volume_lots,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
-   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker').eq('environment',environment).eq('is_archived',false),
+   supabase.from('trades').select('id,symbol,direction,status,opened_at,closed_at,entry_price,exit_price,stop_loss,take_profit,volume_lots,gross_pnl,commission,swap,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id,plan_followed,emotion_tag,before_chart_url,after_chart_url,review_notes,duration_hours,risk_pips,net_pips,planned_rr,realized_r,outcome,account_balance_after').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   supabase.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker,is_default').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
    supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
    supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit').order('created_at',{ascending:false}),
