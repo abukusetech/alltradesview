@@ -317,6 +317,12 @@ export type Database = {
           created_at: string
           currency: string
           daily_loss_limit: number | null
+          drawdown_type: string
+          drawdown_basis: string
+          consistency_rule_percent: number | null
+          max_daily_profit_percent: number | null
+          min_trading_days: number | null
+          max_trading_days: number | null
           end_date: string | null
           firm_name: string
           id: string
@@ -336,6 +342,12 @@ export type Database = {
           created_at?: string
           currency?: string
           daily_loss_limit?: number | null
+          drawdown_type?: string
+          drawdown_basis?: string
+          consistency_rule_percent?: number | null
+          max_daily_profit_percent?: number | null
+          min_trading_days?: number | null
+          max_trading_days?: number | null
           end_date?: string | null
           firm_name: string
           id?: string
@@ -354,6 +366,12 @@ export type Database = {
           created_at?: string
           currency?: string
           daily_loss_limit?: number | null
+          drawdown_type?: string
+          drawdown_basis?: string
+          consistency_rule_percent?: number | null
+          max_daily_profit_percent?: number | null
+          min_trading_days?: number | null
+          max_trading_days?: number | null
           end_date?: string | null
           firm_name?: string
           id?: string
