@@ -82,6 +82,44 @@ export type Database = {
         }
         Relationships: []
       }
+      account_snapshots: {
+        Row: {
+          balance: number
+          equity: number
+          id: string
+          recorded_at: string
+          snapshot_date: string
+          trading_account_id: string
+          user_id: string
+        }
+        Insert: {
+          balance: number
+          equity: number
+          id?: string
+          recorded_at?: string
+          snapshot_date: string
+          trading_account_id: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          equity?: number
+          id?: string
+          recorded_at?: string
+          snapshot_date?: string
+          trading_account_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_snapshots_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificates: {
         Row: {
           created_at: string
@@ -127,6 +165,50 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "prop_firm_accounts"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      daily_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          mistakes: string | null
+          psychology_state: string | null
+          review_date: string
+          trading_account_id: string
+          updated_at: string
+          user_id: string
+          what_went_well: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mistakes?: string | null
+          psychology_state?: string | null
+          review_date: string
+          trading_account_id: string
+          updated_at?: string
+          user_id: string
+          what_went_well?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mistakes?: string | null
+          psychology_state?: string | null
+          review_date?: string
+          trading_account_id?: string
+          updated_at?: string
+          user_id?: string
+          what_went_well?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_reviews_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
           },
         ]
       }
