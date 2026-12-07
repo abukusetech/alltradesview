@@ -45,9 +45,9 @@ export default function AdvancedModules(p:Props) {
  const scopedTransactions = p.transactions.filter(tx=>tx.trading_account_id===p.scopeId);
  const monthRows = useMemo(()=>{
   const map = new Map<string,{income:number;expense:number;count:number}>();
-  scopedTransactions.forEach(tx=>{const key=tx.occurred_at.slice(0,7);const row=map.get(key)||{income:0,expense:0,count:0};const positive=['deposit','income','payout'].includes(tx.transaction_type);if(positive)row.income+=tx.amount;else row.expense+=tx.amount;row.count++;map.set(key,row);});
+  scopedTransactions.forEach(tx=>{const key=dayKey(tx.occurred_at).slice(0,7);const row=map.get(key)||{income:0,expense:0,count:0};const positive=['deposit','income','payout'].includes(tx.transaction_type);if(positive)row.income+=tx.amount;else row.expense+=tx.amount;row.count++;map.set(key,row);});
   return [...map.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
- },[scopedTransactions]);
+ },[scopedTransactions,dayKey]);
  const payoutsInCurrency = p.payouts.filter(x=>x.currency===currency);
  const payoutTotals = payoutsInCurrency.reduce((a,x)=>{a[x.status]=(a[x.status]||0)+x.amount;return a;},{} as Record<string,number>);
  const byAccount = p.accounts.map(a=>{const rows=p.trades.filter(t=>t.trading_account_id===a.id&&t.status==='closed'&&t.net_pnl!==null);return {account:a,rows,pnl:rows.reduce((s,t)=>s+(t.net_pnl||0),0),wins:rows.filter(t=>(t.net_pnl||0)>0).length};});
