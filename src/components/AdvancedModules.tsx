@@ -16,9 +16,9 @@ const Panel = ({title,children}:{title:string;children:ReactNode}) => <section c
 const Empty = ({message}:{message:string}) => <div className="table-empty"><b>No records to display</b><p>{message}</p></div>;
 
 export default function AdvancedModules(p:Props) {
- const dayKey=(stamp:string)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp));}catch{return new Date(stamp).toISOString().slice(0,10);}};
+ const dayKey=useMemo(()=>(stamp:string)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp));}catch{return new Date(stamp).toISOString().slice(0,10);}},[p.timezone]);
  const [calendarMonth,setCalendarMonth] = useState(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);return new Date(year,month-1,1);});
- useEffect(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);setCalendarMonth(current=>current.getFullYear()===year&&current.getMonth()===month-1?current:new Date(year,month-1,1));},[p.timezone]);
+ useEffect(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);setCalendarMonth(current=>current.getFullYear()===year&&current.getMonth()===month-1?current:new Date(year,month-1,1));},[dayKey]);
  const selectedTrades = p.trades.filter(t=>(p.environment==='personal'||p.environment==='prop_firm')?t.trading_account_id===p.scopeId:t.testing_workspace_id===p.scopeId);
  const [lotSize,setLotSize] = useState('');
  const [pipValue,setPipValue] = useState('');
@@ -65,7 +65,7 @@ export default function AdvancedModules(p:Props) {
    row.trades++;row.pnl+=t.net_pnl||0;if((t.net_pnl||0)>0)row.wins++;if((t.net_pnl||0)<0)row.losses++;grouped.set(key,row);
   });
   return [...grouped.entries()].sort((x,y)=>y[0].localeCompare(x[0]));
- },[closed,p.page]);
+ },[closed,p.page,dayKey]);
  const drawdownRows = useMemo(()=>{
   let peak=0,equity=0,maxDrawdown=0;
   return closed.slice().sort((a,b)=>new Date(a.closed_at||a.opened_at).getTime()-new Date(b.closed_at||b.opened_at).getTime()).map(t=>{equity+=t.net_pnl||0;peak=Math.max(peak,equity);const dd=peak-equity;maxDrawdown=Math.max(maxDrawdown,dd);return {id:t.id,date:t.closed_at||t.opened_at,symbol:t.symbol,equity,drawdown:dd};});
