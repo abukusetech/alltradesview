@@ -104,8 +104,8 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
     setSaving(false);
   }
 
-  const maxEquity = Math.max(1, ...stats.path.map(p => p.equity));
-  const minEquity = Math.min(0, ...stats.path.map(p => p.equity));
+  const maxEquity = Math.max(...stats.path.map(p => p.equity));
+  const minEquity = Math.min(...stats.path.map(p => p.equity));
   const span = maxEquity - minEquity || 1;
   const points = stats.path.map((p, i) => `${stats.path.length === 1 ? 50 : i / (stats.path.length - 1) * 100},${92 - (p.equity - minEquity) / span * 80}`).join(' ');
 
