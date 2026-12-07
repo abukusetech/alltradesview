@@ -34,6 +34,16 @@ type Preferences = {default_risk_percent:number|null;default_lot_size:number|nul
 const environments:{id:Environment;label:string}[] = [{id:'personal',label:'Personal Trading'},{id:'prop_firm',label:'Prop Firm'},{id:'backtesting',label:'Backtesting'},{id:'forward_testing',label:'Forward Testing'}];
 const navigation = [{title:'Workspace',items:[['Overview',LayoutDashboard],['Calendar',CalendarDays],['Daily analysis',ChartNoAxesCombined],['Trade journal',BookOpen],['Strategies',BookOpen],['Trading accounts',Wallet],['Performance',ChartNoAxesCombined],['Strategy performance',ChartNoAxesCombined],['Session analysis',Activity],['Mistake analysis',BookOpen],['Open trades',BookOpen],['Closed trades',BookOpen],['Analytics',ChartNoAxesCombined],['Daily performance',ChartNoAxesCombined],['Weekly performance',ChartNoAxesCombined],['Monthly performance',ChartNoAxesCombined],['Yearly performance',ChartNoAxesCombined],['Equity curve',ChartNoAxesCombined],['Drawdown analysis',Activity],['Account comparison',Wallet]]},{title:'Management',items:[['Prop firms',BriefcaseBusiness],['Prop firm rules',BriefcaseBusiness],['Challenges',Target],['Payouts',Wallet],['Certificates',ClipboardList],['Backtesting',FlaskConical],['Forward testing',Activity],['Financial records',ClipboardList],['Financial reports',ClipboardList],['Monthly statements',CalendarDays],['Payout analytics',ChartNoAxesCombined],['Progress',Target],['Pip calculator',Target],['Risk exposure',Activity],['Risk calculator',Target]]},{title:'Resources',items:[['Settings',Settings],['Help & support',CircleHelp]]}] as const;
 const money = (value:number,currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(value);
+async function loadAllFinancialTransactions(client: NonNullable<typeof supabase>) {
+ const rows:FinancialTransaction[]=[];
+ for(let offset=0;offset<50000;offset+=1000){
+  const result=await client.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).range(offset,offset+999);
+  if(result.error)return {data:null,error:result.error};
+  rows.push(...(result.data as FinancialTransaction[]));
+  if(result.data.length<1000)break;
+ }
+ return {data:rows,error:null};
+}
 
 export default function App() {
  const [session,setSession] = useState<Session|null>(null);
@@ -171,7 +181,7 @@ export default function App() {
   void Promise.all([
    client.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
    client.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit,drawdown_type,drawdown_basis,consistency_rule_percent,max_daily_profit_percent,min_trading_days,max_trading_days').eq('trading_account_environment',environment).order('created_at',{ascending:false}),
-   client.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
+   loadAllFinancialTransactions(client),
    client.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
    client.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
    client.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
@@ -239,7 +249,7 @@ export default function App() {
    supabase.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
    supabase.from('journals').select('id,title,content,mood,confidence_score,discipline_score,created_at').eq('environment',environment).order('created_at',{ascending:false}).limit(30),
    supabase.from('prop_firm_accounts').select('id,trading_account_id,firm_name,program_name,account_size,currency,phase,profit_target,daily_loss_limit,max_loss_limit,drawdown_type,drawdown_basis,consistency_rule_percent,max_daily_profit_percent,min_trading_days,max_trading_days').eq('trading_account_environment',environment).order('created_at',{ascending:false}),
-   supabase.from('financial_transactions').select('id,trading_account_id,transaction_type,amount,currency,occurred_at,description').order('occurred_at',{ascending:false}).limit(100),
+   loadAllFinancialTransactions(supabase),
    supabase.from('trading_goals').select('id,title,metric,target_value,starts_on,ends_on,is_completed').eq('environment',environment).order('created_at',{ascending:false}),
    supabase.from('payouts').select('id,prop_firm_account_id,amount,currency,status,requested_at,paid_at,reference').order('requested_at',{ascending:false}),
    supabase.from('certificates').select('id,title,issuer,issued_at,storage_path,notes').order('created_at',{ascending:false}),
