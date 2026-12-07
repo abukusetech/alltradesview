@@ -819,8 +819,9 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
    setLoadingSnapshots(true);
    const rows:Array<{id:string;snapshot_date:string;balance:number;equity:number;recorded_at:string}>=[];
    for(let offset=0;offset<50000;offset+=1000){
+    if(!active)return;
     const result=await supabase!.from('account_snapshots').select('id,snapshot_date,balance,equity,recorded_at').eq('trading_account_id',accountId).order('recorded_at',{ascending:false}).range(offset,offset+999);
-    if(result.error){if(active)setSnapshotError(result.error.message);setLoadingSnapshots(false);return;}
+    if(result.error){if(active){setSnapshotError(result.error.message);setLoadingSnapshots(false);}return;}
     rows.push(...(result.data as typeof rows));
     if(result.data.length<1000)break;
    }
@@ -837,8 +838,7 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  async function saveAccountSnapshot(){if(!supabase||!userId||!accountId)return;const b=Number(snapshotBalance),e=Number(snapshotEquity);if(!Number.isFinite(b)||!Number.isFinite(e)||b<0||e<0)return;setSavingSnapshot(true);const {data,error}=await supabase.from('account_snapshots').insert({user_id:userId,trading_account_id:accountId,snapshot_date:dayKey(new Date()),balance:b,equity:e}).select('id,snapshot_date,balance,equity,recorded_at').single();if(error){setSavingSnapshot(false);return;}setSnapshots(rows=>[...rows,data as typeof rows[number]].sort((a,b)=>new Date(a.recorded_at).getTime()-new Date(b.recorded_at).getTime()));setSavingSnapshot(false);}
  const latestSnapshot=snapshots[snapshots.length-1];
  const currentRuleValue=firm?.drawdown_basis==='equity'?Number(latestSnapshot?.equity??balance):Number(latestSnapshot?.balance??balance);
- const referenceValues=snapshots.map(snapshot=>firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance));
- const highWatermark=Math.max(accountSize,...referenceValues);
+ const highWatermark=snapshots.reduce((peak,snapshot)=>Math.max(peak,firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance)),accountSize);
  const drawdownReference=firm?.drawdown_type==='trailing'?highWatermark:accountSize;
  const todayKey=dayKey(new Date());
  const todaySnapshots=snapshots.filter(snapshot=>dayKey(new Date(snapshot.recorded_at))===todayKey);
@@ -861,7 +861,8 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  const dailyLimit=dailyLimitPercent===null?null:dailyLimitBase*dailyLimitPercent/100;
  const overallLimit=overallLimitPercent===null?null:accountSize*overallLimitPercent/100;
  const overallLoss=Math.max(0,drawdownReference-currentRuleValue);
- const recordedMaxDrawdown=snapshots.reduce((max,snapshot,index)=>{const prior=snapshots.slice(0,index+1).map(item=>firm?.drawdown_basis==='equity'?Number(item.equity):Number(item.balance));const peak=Math.max(accountSize,...prior);return Math.max(max,peak-(firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance)));},0);
+ let recordedPeak=accountSize;
+ const recordedMaxDrawdown=snapshots.reduce((max,snapshot)=>{const value=firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance);recordedPeak=Math.max(recordedPeak,value);return Math.max(max,recordedPeak-value);},0);
  const dailyUsed=dailyLimit?(dailyLoss+openRisk)/dailyLimit*100:null;
  const overallUsed=overallLimit?overallLoss/overallLimit*100:null;
  const status=(used:number|null)=>used===null?'SET LIMIT':used>=100?'DANGER':used>=80?'CAUTION':'GOOD';
