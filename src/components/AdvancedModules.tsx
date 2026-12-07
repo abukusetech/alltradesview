@@ -27,7 +27,7 @@ export default function AdvancedModules(p:Props) {
  const pipResult = Number(lotSize)>0 && Number(pipValue)>0 && Number(pipCount)>=0 ? Number(lotSize)*Number(pipValue)*Number(pipCount) : null;
  const closed = selectedTrades.filter(t=>t.status==='closed' && t.net_pnl!==null);
  const strategyRows = p.strategies.map(strategy=>{const rows=closed.filter(t=>t.strategy_id===strategy.id);const pnl=rows.reduce((sum,t)=>sum+(t.net_pnl||0),0);const wins=rows.filter(t=>(t.net_pnl||0)>0).length;return {strategy,rows,pnl,wins};}).filter(x=>x.rows.length).sort((x,y)=>y.pnl-x.pnl);
- const sessionRows = [...selectedTrades.reduce((map,t)=>{const key=t.session_name?.trim()||'Unspecified';const row=map.get(key)||{name:key,trades:0,wins:0,pnl:0};row.trades++;if(t.status==='closed'&&(t.net_pnl||0)>0)row.wins++;if(t.status==='closed')row.pnl+=t.net_pnl||0;map.set(key,row);return map;},new Map<string,{name:string;trades:number;wins:number;pnl:number}>()).values()].sort((x,y)=>y.pnl-x.pnl);
+ const sessionRows = [...closed.reduce((map,t)=>{const key=t.session_name?.trim()||'Unspecified';const row=map.get(key)||{name:key,trades:0,wins:0,pnl:0};row.trades++;if((t.net_pnl||0)>0)row.wins++;row.pnl+=t.net_pnl||0;map.set(key,row);return map;},new Map<string,{name:string;trades:number;wins:number;pnl:number}>()).values()].sort((x,y)=>y.pnl-x.pnl);
  const mistakeRows = [...closed.reduce((map,t)=>{(t.mistakes||[]).forEach(m=>{const key=m.trim();if(!key)return;const row=map.get(key)||{name:key,count:0,pnl:0};row.count++;row.pnl+=t.net_pnl||0;map.set(key,row);});return map;},new Map<string,{name:string;count:number;pnl:number}>()).values()].sort((x,y)=>y.count-x.count);
 
  const open = selectedTrades.filter(t=>t.status==='open');
@@ -49,12 +49,12 @@ export default function AdvancedModules(p:Props) {
  const payoutsInCurrency = p.payouts.filter(x=>x.currency===currency);
  const payoutTotals = payoutsInCurrency.reduce((a,x)=>{a[x.status]=(a[x.status]||0)+x.amount;return a;},{} as Record<string,number>);
  const byAccount = p.accounts.map(a=>{const rows=p.trades.filter(t=>t.trading_account_id===a.id&&t.status==='closed'&&t.net_pnl!==null);return {account:a,rows,pnl:rows.reduce((s,t)=>s+(t.net_pnl||0),0),wins:rows.filter(t=>(t.net_pnl||0)>0).length};});
- const curve = closed.slice().reverse().reduce((arr,t)=>{arr.push((arr[arr.length-1]||0)+(t.net_pnl||0));return arr;},[] as number[]);
+ const curve = closed.slice().sort((a,b)=>new Date(a.closed_at||a.opened_at).getTime()-new Date(b.closed_at||b.opened_at).getTime()).reduce((arr,t)=>{arr.push((arr[arr.length-1]||0)+(t.net_pnl||0));return arr;},[] as number[]);
  const points = curve.map((v,i)=>`${curve.length<2?0:i/(curve.length-1)*100},${50-v/(Math.max(1,...curve.map(Math.abs)))*42}`).join(' ');
  const periodRows = useMemo(()=>{
   const grouped=new Map<string,{trades:number;wins:number;losses:number;pnl:number}>();
   closed.forEach(t=>{
-   const d=new Date(t.opened_at);let key='';
+   const d=new Date(t.closed_at||t.opened_at);let key='';
    if(p.page==='Daily performance')key=d.toISOString().slice(0,10);
    else if(p.page==='Weekly performance'){const day=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));key=day.toISOString().slice(0,10);}
    else if(p.page==='Monthly performance')key=d.toISOString().slice(0,7);
@@ -66,7 +66,7 @@ export default function AdvancedModules(p:Props) {
  },[closed,p.page]);
  const drawdownRows = useMemo(()=>{
   let peak=0,equity=0,maxDrawdown=0;
-  return closed.slice().reverse().map(t=>{equity+=t.net_pnl||0;peak=Math.max(peak,equity);const dd=peak-equity;maxDrawdown=Math.max(maxDrawdown,dd);return {id:t.id,date:t.opened_at,symbol:t.symbol,equity,drawdown:dd};});
+  return closed.slice().sort((a,b)=>new Date(a.closed_at||a.opened_at).getTime()-new Date(b.closed_at||b.opened_at).getTime()).map(t=>{equity+=t.net_pnl||0;peak=Math.max(peak,equity);const dd=peak-equity;maxDrawdown=Math.max(maxDrawdown,dd);return {id:t.id,date:t.closed_at||t.opened_at,symbol:t.symbol,equity,drawdown:dd};});
  },[closed]);
  const title = p.page==='Backtesting'?'Backtesting workspace':p.page==='Forward testing'?'Forward testing workspace':p.page;
  return <div className="advanced-module">
