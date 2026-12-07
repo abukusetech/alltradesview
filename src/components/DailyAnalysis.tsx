@@ -33,6 +33,7 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
   const [mistakes, setMistakes] = useState('');
   const [psychology, setPsychology] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingReview, setLoadingReview] = useState(false);
   const [message, setMessage] = useState('');
 
   const closed = useMemo(() => trades.filter(t => t.status === 'closed' && t.net_pnl !== null), [trades]);
@@ -66,11 +67,21 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
 
   useEffect(() => {
     let active = true;
-    if (!supabase || !userId || !accountId) return;
+    setReview(null);
+    setWentWell('');
+    setMistakes('');
+    setPsychology('');
+    setMessage('');
+    if (!supabase || !userId || !accountId) {
+      setLoadingReview(false);
+      return;
+    }
+    setLoadingReview(true);
     supabase.from('daily_reviews').select('id,what_went_well,mistakes,psychology_state')
       .eq('trading_account_id', accountId).eq('review_date', date).maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
+        setLoadingReview(false);
         if (error) { setMessage(error.message); return; }
         const row = data as Review | null;
         setReview(row);
@@ -124,7 +135,7 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
       {dayTrades.length ? <div className="table-wrap"><table><thead><tr><th>Time</th><th>Pair</th><th>Direction</th><th>Session</th><th>Setup</th><th>Net P&L</th><th>Emotion</th><th>Plan</th><th>Mistakes</th></tr></thead><tbody>{dayTrades.map(t=><tr key={t.id}><td>{new Date(t.closed_at || t.opened_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>{t.symbol}</td><td>{t.direction}</td><td>{t.session_name || '—'}</td><td>{t.setup_name || '—'}</td><td>{cash(Number(t.net_pnl || 0), currency)}</td><td>{t.emotion_tag || '—'}</td><td>{t.plan_followed === null || t.plan_followed === undefined ? '—' : t.plan_followed ? 'Followed' : 'Not followed'}</td><td>{(t.mistakes || []).join(', ') || '—'}</td></tr>)}</tbody></table></div> : <div className="table-empty"><b>No trades recorded</b><p>Daily performance will appear here after trades are saved.</p></div>}
     </section>
     <section className="panel">
-      <div className="panel-header"><div><h2>Daily review</h2><p>Save a reflection attached to this account and date.</p></div><button className="button button-primary" onClick={() => void saveReview()} disabled={saving}>{saving ? 'Saving…' : 'Save daily review'}</button></div>
+      <div className="panel-header"><div><h2>Daily review</h2><p>Save a reflection attached to this account and date.</p></div><button className="button button-primary" onClick={() => void saveReview()} disabled={saving || loadingReview}>{saving ? 'Saving…' : loadingReview ? 'Loading review…' : 'Save daily review'}</button></div>
       <div className="form-grid">
         <label className="full-field">What went well?<textarea rows={3} value={wentWell} onChange={e => setWentWell(e.target.value)} placeholder="Record good decisions and disciplined execution."/></label>
         <label className="full-field">Mistakes and improvements<textarea rows={3} value={mistakes} onChange={e => setMistakes(e.target.value)} placeholder="What should change in the next session?"/></label>
