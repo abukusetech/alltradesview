@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePayoutCycleConsistency, groupDailyNetPnl, payoutCycleTrades } from './propFirmMetrics';
+import { calculateChallengeProgress, calculateDailyProfitCap, calculatePayoutCycleConsistency, groupDailyNetPnl, payoutCycleTrades } from './propFirmMetrics';
 
 describe('instant payout-cycle consistency', () => {
   it('calculates a 20% score from the documented example', () => {
@@ -45,5 +45,56 @@ describe('instant payout-cycle consistency', () => {
     const result = payoutCycleTrades(rows, ['2026-01-03T12:00:00Z', '2026-01-05T12:00:00Z']);
     expect(result.cycleStart).toBe('2026-01-05T12:00:00Z');
     expect(result.trades).toHaveLength(1);
+  });
+});
+
+
+describe('prop firm challenge progress', () => {
+  it('counts distinct trading days and profit only from the active challenge start', () => {
+    const result = calculateChallengeProgress([
+      { opened_at: '2026-02-01T09:00:00Z', closed_at: '2026-02-01T10:00:00Z', net_pnl: 500 },
+      { opened_at: '2026-02-10T09:00:00Z', closed_at: '2026-02-10T10:00:00Z', net_pnl: 400 },
+      { opened_at: '2026-02-10T11:00:00Z', closed_at: '2026-02-10T12:00:00Z', net_pnl: -100 },
+      { opened_at: '2026-02-11T09:00:00Z', closed_at: '2026-02-11T10:00:00Z', net_pnl: 200 },
+    ], '2026-02-10T00:00:00Z', 10000, 5, 3, 5, 'Africa/Nairobi');
+
+    expect(result.netPnl).toBe(500);
+    expect(result.targetAmount).toBe(500);
+    expect(result.targetProgressPercent).toBe(100);
+    expect(result.tradingDays).toBe(2);
+    expect(result.minimumDaysMet).toBe(false);
+    expect(result.maximumDaysExceeded).toBe(false);
+  });
+
+  it('does not claim a maximum-days violation until the configured count is exceeded', () => {
+    const result = calculateChallengeProgress([
+      { opened_at: '2026-02-10T09:00:00Z', net_pnl: 10 },
+      { opened_at: '2026-02-11T09:00:00Z', net_pnl: 10 },
+    ], null, 5000, null, 1, 2);
+
+    expect(result.tradingDays).toBe(2);
+    expect(result.minimumDaysMet).toBe(true);
+    expect(result.maximumDaysExceeded).toBe(false);
+    expect(result.targetProgressPercent).toBeNull();
+  });
+});
+
+describe('daily profit cap', () => {
+  it('calculates the account-size cap and flags an exceeded positive daily result', () => {
+    expect(calculateDailyProfitCap(250, 10000, 2)).toEqual({
+      capAmount: 200,
+      dailyProfit: 250,
+      usagePercent: 125,
+      exceeded: true,
+    });
+  });
+
+  it('does not treat a losing day as positive profit-cap usage', () => {
+    expect(calculateDailyProfitCap(-150, 10000, 2)).toEqual({
+      capAmount: 200,
+      dailyProfit: 0,
+      usagePercent: 0,
+      exceeded: false,
+    });
   });
 });
