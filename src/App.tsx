@@ -302,7 +302,7 @@ export default function App() {
   const balanceAt=closedAt||openedAt;
   const priorTrades=trades.filter(t=>t.id!==editingTrade?.id&&(accountId?t.trading_account_id===accountId:t.testing_workspace_id===workspaceId)&&t.closed_at&&new Date(t.closed_at)<=balanceAt);
   const priorPnl=priorTrades.reduce((sum,t)=>sum+Number(t.net_pnl||0),0);
-  const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId&&new Date(tx.occurred_at)<=balanceAt).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
+  const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId&&tx.currency===(accounts.find(account=>account.id===accountId)?.currency||'USD')&&new Date(tx.occurred_at)<=balanceAt).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
   const accountBalanceAfter=baseBalance+priorPnl+cashMoves+(net||0);
   const imageFiles=form.getAll('trade_images').filter((item):item is File=>item instanceof File&&item.size>0);
   const invalidImage=imageFiles.find(file=>file.size>10485760||!['image/jpeg','image/png','image/webp'].includes(file.type));
@@ -501,7 +501,11 @@ export default function App() {
  async function saveTransaction(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();if(!supabase||!session)return;
   const form=new FormData(event.currentTarget);
-  const payload={trading_account_id:String(form.get('trading_account_id')),transaction_type:String(form.get('transaction_type')),amount:Number(form.get('amount')),currency:String(form.get('currency')||'USD').toUpperCase(),occurred_at:new Date(String(form.get('occurred_at'))).toISOString(),description:String(form.get('description')||'').trim()||null};
+  const tradingAccountId=String(form.get('trading_account_id'));
+  const currency=String(form.get('currency')||'USD').toUpperCase();
+  const accountCurrency=accounts.find(account=>account.id===tradingAccountId)?.currency;
+  if(accountCurrency&&currency!==accountCurrency){setError('Financial records must use the linked trading account currency. Convert the amount before recording it so account balances and reports are not mixed across currencies.');return;}
+  const payload={trading_account_id:tradingAccountId,transaction_type:String(form.get('transaction_type')),amount:Number(form.get('amount')),currency,occurred_at:new Date(String(form.get('occurred_at'))).toISOString(),description:String(form.get('description')||'').trim()||null};
   const result=editingTransaction?await supabase.from('financial_transactions').update(payload).eq('id',editingTransaction.id):await supabase.from('financial_transactions').insert({...payload,user_id:session.user.id});
   if(result.error){setError(result.error.message);return;}
   setShowTransaction(false);setEditingTransaction(null);await refresh();
@@ -673,7 +677,7 @@ export default function App() {
  const selectedWorkspace=workspaces.find(workspace=>workspace.id===scopeId)||workspaces[0];
  const selectedCurrency=selectedAccount?.currency||selectedWorkspace?.currency||profile.base_currency||'USD';
  const activeScopeId=selectedAccount?.id||selectedWorkspace?.id||scopeId;
- const selectedCashflows=transactions.filter(tx=>tx.trading_account_id===activeScopeId);
+ const selectedCashflows=transactions.filter(tx=>tx.trading_account_id===activeScopeId&&tx.currency===selectedCurrency);
  const deposits=selectedCashflows.filter(tx=>['deposit','income','other_income'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const withdrawals=selectedCashflows.filter(tx=>['withdrawal','expense','fee','commission','other_expense'].includes(tx.transaction_type)).reduce((sum,tx)=>sum+Number(tx.amount||0),0);
  const estimatedBalance=(Number(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0))+deposits-withdrawals+metrics.netPnl;
