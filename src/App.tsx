@@ -126,10 +126,21 @@ export default function App() {
   setDataLoading(true); setError('');
   const client=supabase;
   const coreLoad=async()=>{
-   const [tradeResult,accountResult,workspaceResult]=await Promise.all([
-    client.from('trades').select('id,symbol,direction,status,opened_at,closed_at,entry_price,exit_price,stop_loss,take_profit,volume_lots,gross_pnl,commission,swap,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id,plan_followed,emotion_tag,duration_hours,risk_pips,net_pips,planned_rr,realized_r,outcome,account_balance_after').eq('environment',environment).order('opened_at',{ascending:false}).limit(100),
+   const loadAllTrades=async()=>{
+    const rows:Trade[]=[];
+    for(let offset=0;offset<50000;offset+=1000){
+     const result=await client.from('trades').select('id,symbol,direction,status,opened_at,closed_at,entry_price,exit_price,stop_loss,take_profit,volume_lots,gross_pnl,commission,swap,net_pnl,r_multiple,setup_name,notes,mistakes,lessons_learned,risk_percent,risk_amount,session_name,trading_account_id,testing_workspace_id,strategy_id,plan_followed,emotion_tag,before_chart_url,after_chart_url,review_notes,duration_hours,risk_pips,net_pips,planned_rr,realized_r,outcome,account_balance_after').eq('environment',environment).order('opened_at',{ascending:false}).range(offset,offset+999);
+     if(result.error)return {data:null,error:result.error};
+     rows.push(...(result.data as Trade[]));
+     if(result.data.length<1000)break;
+    }
+    return {data:rows,error:null};
+   };
+   const [tradeResult,accountResult,workspaceResult,attachmentResult]=await Promise.all([
+    loadAllTrades(),
     client.from('trading_accounts').select('id,name,currency,initial_balance,environment,broker,is_default').eq('environment',environment).eq('is_archived',false).order('created_at',{ascending:false}),
-    client.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment)
+    client.from('testing_workspaces').select('id,name,environment,instrument,strategy_name,starting_balance,currency').eq('environment',environment),
+    client.from('trade_attachments').select('id,trade_id,storage_path,file_name,content_type,file_size_bytes,created_at').order('created_at',{ascending:false}).limit(300)
    ]);
    if(!active)return;
    if(tradeResult.error||accountResult.error||workspaceResult.error)setError(tradeResult.error?.message||accountResult.error?.message||workspaceResult.error?.message||'Unable to load workspace data.');
@@ -139,7 +150,14 @@ export default function App() {
     setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);
     setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));
    }
-   setDataLoading(false);
+   if(!attachmentResult.error&&attachmentResult.data){
+    const withUrls=await Promise.all((attachmentResult.data as Omit<TradeAttachment,'signed_url'>[]).map(async item=>{
+     const {data}=await client.storage.from('alltradesview-private').createSignedUrl(item.storage_path,3600);
+     return {...item,signed_url:data?.signedUrl};
+    }));
+    if(active)setTradeAttachments(withUrls);
+   }
+   if(active)setDataLoading(false);
   };
   void coreLoad();
   void Promise.all([
@@ -891,7 +909,8 @@ function PublicInfoPage({path}:{path:string}){
   'thank-you':{title:'Thank you',intro:'Your request has been received by this page.',body:<p>If you were completing an account action, follow the instructions shown in the account workflow or your email.</p>},
  };
  const page=pages[slug];
- useEffect(()=>{document.title=page?page.title+' | ALLTRADESVIEW':'Page not found | ALLTRADESVIEW';},[page?.title]);
+ const pageTitle=page?.title||'Page not found';
+ useEffect(()=>{document.title=pageTitle+' | ALLTRADESVIEW';},[pageTitle]);
  if(!page)return <div className="public-info"><PublicInfoHeader/><div className="public-info-content"><div className="eyebrow">404 · PAGE NOT FOUND</div><h1>This page could not be found.</h1><p>The address may be incorrect or the page may have moved.</p><a className="button button-primary" href="/">Return to home</a></div><PublicInfoFooter/></div>;
  return <div className="public-info"><PublicInfoHeader/><main className="public-info-content"><div className="eyebrow">ALLTRADESVIEW</div><h1>{page.title}</h1><p className="public-info-intro">{page.intro}</p><div className="public-info-body">{page.body}</div></main><PublicInfoFooter/></div>;
 }
