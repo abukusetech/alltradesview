@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Activity, CalendarDays, ShieldCheck, Target } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -134,6 +135,6 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
   </div>;
 }
 
-function Metric({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: React.ReactNode }) {
+function Metric({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: ReactNode }) {
   return <div className="metric-card"><div className="metric-top"><span>{label}</span><div className="metric-icon">{icon}</div></div><strong>{value}</strong><small>{detail}</small></div>;
 }
