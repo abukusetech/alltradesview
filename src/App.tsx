@@ -788,7 +788,7 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  const [snapshotBalance,setSnapshotBalance]=useState(String(balance));
  const [snapshotEquity,setSnapshotEquity]=useState(String(balance));
  const [savingSnapshot,setSavingSnapshot]=useState(false);
- useEffect(()=>{setSnapshots([]);setSnapshotBalance(String(balance));setSnapshotEquity(String(balance));if(!supabase||!accountId)return;let active=true;supabase.from('account_snapshots').select('id,snapshot_date,balance,equity,recorded_at').eq('trading_account_id',accountId).order('recorded_at',{ascending:true}).limit(1000).then(({data,error})=>{if(!active)return;if(!error&&data){setSnapshots(data as typeof snapshots);const last=data[data.length-1];if(last){setSnapshotBalance(String(last.balance));setSnapshotEquity(String(last.equity));}}});return()=>{active=false;};},[accountId]);
+ useEffect(()=>{setSnapshots([]);setSnapshotBalance(String(balance));setSnapshotEquity(String(balance));if(!supabase||!accountId)return;let active=true;supabase.from('account_snapshots').select('id,snapshot_date,balance,equity,recorded_at').eq('trading_account_id',accountId).order('recorded_at',{ascending:true}).limit(1000).then(({data,error})=>{if(!active)return;if(!error&&data){setSnapshots(data as typeof snapshots);const last=data[data.length-1];if(last){setSnapshotBalance(String(last.balance));setSnapshotEquity(String(last.equity));}}});return()=>{active=false;};},[accountId,balance]);
  async function saveAccountSnapshot(){if(!supabase||!userId||!accountId)return;const b=Number(snapshotBalance),e=Number(snapshotEquity);if(!Number.isFinite(b)||!Number.isFinite(e)||b<0||e<0)return;setSavingSnapshot(true);const {data,error}=await supabase.from('account_snapshots').insert({user_id:userId,trading_account_id:accountId,snapshot_date:new Date().toISOString().slice(0,10),balance:b,equity:e}).select('id,snapshot_date,balance,equity,recorded_at').single();if(error){setSavingSnapshot(false);return;}setSnapshots(rows=>[...rows,data as typeof rows[number]].sort((a,b)=>new Date(a.recorded_at).getTime()-new Date(b.recorded_at).getTime()));setSavingSnapshot(false);}
  const latestSnapshot=snapshots[snapshots.length-1];
  const currentRuleValue=firm?.drawdown_basis==='equity'?Number(latestSnapshot?.equity??balance):Number(latestSnapshot?.balance??balance);
@@ -801,7 +801,7 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  const dailyReference=dayStartSnapshot?(firm?.drawdown_basis==='equity'?Number(dayStartSnapshot.equity):Number(dayStartSnapshot.balance)):null;
  const snapshotDailyLoss=dailyReference===null?null:Math.max(0,dailyReference-currentRuleValue);
  const paidPayouts=payouts.filter(payout=>payout.prop_firm_account_id===firm?.id&&payout.status==='paid');
- const cycle=payoutCycleTrades(trades.filter(trade=>trade.status==='closed'),paidPayouts.map(payout=>payout.paid_at||payout.requested_at));
+ const cycle=payoutCycleTrades(trades.filter(trade=>trade.status==='closed'),paidPayouts.map(payout=>payout.paid_at));
  const consistencyDays=groupDailyNetPnl(cycle.trades,timezone);
  const consistency=firm?.consistency_rule_percent===null||firm?.consistency_rule_percent===undefined?null:calculatePayoutCycleConsistency(consistencyDays,firm.consistency_rule_percent);
  const dailyLimitPercent=challenge?.daily_drawdown_limit??firm?.daily_loss_limit??null;
