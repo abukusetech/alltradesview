@@ -782,6 +782,7 @@ function OverviewVisuals({trades}:{trades:Trade[]}){
 
 function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,currency,accountId,userId}:{firm:PropFirm|undefined;challenge:PropFirmChallenge|undefined;trades:Trade[];payouts:Payout[];balance:number;timezone:string;currency:string;accountId:string;userId:string}){
  const accountSize=challenge?.starting_balance||firm?.account_size||0;
+ const dayKey=(date:Date)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}catch{return date.toISOString().slice(0,10);}};
  const [snapshots,setSnapshots]=useState<Array<{id:string;snapshot_date:string;balance:number;equity:number;recorded_at:string}>>([]);
  const [snapshotBalance,setSnapshotBalance]=useState(String(balance));
  const [snapshotEquity,setSnapshotEquity]=useState(String(balance));
@@ -804,7 +805,6 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  const consistency=firm?.consistency_rule_percent===null||firm?.consistency_rule_percent===undefined?null:calculatePayoutCycleConsistency(consistencyDays,firm.consistency_rule_percent);
  const dailyLimitPercent=challenge?.daily_drawdown_limit??firm?.daily_loss_limit??null;
  const overallLimitPercent=challenge?.overall_drawdown_limit??firm?.max_loss_limit??null;
- const dayKey=(date:Date)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}catch{return date.toISOString().slice(0,10);}};
  const today=dayKey(new Date());
  const todayTrades=trades.filter(trade=>trade.status==='closed'&&trade.closed_at&&dayKey(new Date(trade.closed_at))===today);
  const dailyNet=todayTrades.reduce((sum,trade)=>sum+Number(trade.net_pnl||0),0);
@@ -815,13 +815,13 @@ function PropFirmRiskPanel({firm,challenge,trades,payouts,balance,timezone,curre
  const overallLoss=Math.max(0,drawdownReference-currentRuleValue);
  const recordedMaxDrawdown=snapshots.reduce((max,snapshot,index)=>{const prior=snapshots.slice(0,index+1).map(item=>firm?.drawdown_basis==='equity'?Number(item.equity):Number(item.balance));const peak=Math.max(accountSize,...prior);return Math.max(max,peak-(firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance)));},0);
  const dailyUsed=dailyLimit?(dailyLoss+openRisk)/dailyLimit*100:null;
- const overallUsed=overallLimit?(overallLimit-Math.max(0,currentRuleValue-(drawdownReference-overallLimit)))/overallLimit*100:null;
+ const overallUsed=overallLimit?overallLoss/overallLimit*100:null;
  const status=(used:number|null)=>used===null?'SET LIMIT':used>=100?'DANGER':used>=80?'CAUTION':'GOOD';
  const overallStatus=status(overallUsed),dailyStatus=status(dailyUsed);
  const statusClass=(value:string)=>value==='DANGER'?'danger':value==='CAUTION'?'caution':value==='GOOD'?'good':'unconfigured';
  const bar=(used:number|null)=>Math.min(100,Math.max(0,used??0));
  const dailyRemaining=dailyLimit===null?null:Math.max(0,dailyLimit-dailyLoss-openRisk);
- const overallRemaining=overallLimit===null?null:Math.max(0,currentRuleValue-(drawdownReference-overallLimit));
+ const overallRemaining=overallLimit===null?null:Math.max(0,overallLimit-overallLoss);
  const fmt=(value:number)=>money(value,currency);
  return <section className="prop-risk-centre">
   <div className="prop-risk-header"><div><span className="eyebrow">PROP FIRM RISK CONTROL</span><h2>Account protection centre</h2><p>{firm?firm.firm_name+' · '+(firm.program_name||firm.phase||'Prop firm account'):'Select or configure a prop firm account'} · Daily figures grouped by your profile timezone ({timezone||'UTC'})</p></div><span className="prop-risk-live"><i/> RECORD-BASED MONITORING</span></div>
