@@ -304,6 +304,9 @@ export default function App() {
   const priorPnl=priorTrades.reduce((sum,t)=>sum+Number(t.net_pnl||0),0);
   const cashMoves=accountId?transactions.filter(tx=>tx.trading_account_id===accountId&&new Date(tx.occurred_at)<=balanceAt).reduce((sum,tx)=>sum+(['deposit','other_income'].includes(tx.transaction_type)?Number(tx.amount):['withdrawal','fee','commission','other_expense'].includes(tx.transaction_type)?-Number(tx.amount):0),0):0;
   const accountBalanceAfter=baseBalance+priorPnl+cashMoves+(net||0);
+  const imageFiles=form.getAll('trade_images').filter((item):item is File=>item instanceof File&&item.size>0);
+  const invalidImage=imageFiles.find(file=>file.size>10485760||!['image/jpeg','image/png','image/webp'].includes(file.type));
+  if(invalidImage){setError('Trade screenshots must be JPG, PNG or WebP files up to 10 MB each.');return;}
   const payload={
    user_id:session.user.id,environment,trading_account_id:accountId||null,testing_workspace_id:workspaceId||null,symbol,direction,
    status:(exit===null?'open':'closed') as 'open'|'closed',opened_at:openedAt.toISOString(),closed_at:closedAt?.toISOString()||null,
@@ -320,16 +323,14 @@ export default function App() {
   const result=editingTrade?await supabase.from('trades').update(payload).eq('id',editingTrade.id).select('id').single():await supabase.from('trades').insert(payload).select('id').single();
   if(result.error){setError(result.error.message);return;}
   const savedTradeId=editingTrade?.id||result.data.id;
-  const imageFiles=form.getAll('trade_images').filter((item):item is File=>item instanceof File&&item.size>0);
   const uploadedPaths:string[]=[];
   for(const file of imageFiles){
-   if(file.size>10485760||!['image/jpeg','image/png','image/webp'].includes(file.type)){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade screenshots must be JPG, PNG or WebP files up to 10 MB each.');return;}
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=session.user.id+'/trades/'+savedTradeId+'/'+crypto.randomUUID()+'_'+safeName;
    const {error:uploadError}=await supabase.storage.from('alltradesview-private').upload(path,file,{contentType:file.type,upsert:false});
-   if(uploadError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Screenshot upload failed: '+uploadError.message);return;}
+   if(uploadError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshot upload failed: '+uploadError.message);setShowTrade(false);setEditingTrade(null);await refresh();return;}
    uploadedPaths.push(path);
   }
-  if(uploadedPaths.length){const rows=uploadedPaths.map((path,index)=>({user_id:session.user.id,trade_id:savedTradeId,storage_path:path,file_name:imageFiles[index].name,content_type:imageFiles[index].type,file_size_bytes:imageFiles[index].size}));const {error:attachmentError}=await supabase.from('trade_attachments').insert(rows);if(attachmentError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Screenshots uploaded but could not be linked to the trade: '+attachmentError.message);return;}}
+  if(uploadedPaths.length){const rows=uploadedPaths.map((path,index)=>({user_id:session.user.id,trade_id:savedTradeId,storage_path:path,file_name:imageFiles[index].name,content_type:imageFiles[index].type,file_size_bytes:imageFiles[index].size}));const {error:attachmentError}=await supabase.from('trade_attachments').insert(rows);if(attachmentError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshots could not be linked: '+attachmentError.message);setShowTrade(false);setEditingTrade(null);await refresh();return;}}
   setShowTrade(false);setEditingTrade(null);await refresh();
  }
 
