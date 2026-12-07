@@ -9,14 +9,16 @@ type Transaction = { id:string; transaction_type:string; amount:number; currency
 type Payout = { id:string; amount:number; currency:string; status:string; requested_at:string; paid_at:string|null; prop_firm_account_id:string|null };
 type Firm = { id:string; firm_name:string; currency:string; account_size:number };
 type Goal = { id:string; title:string; metric:string; target_value:number; is_completed:boolean; ends_on:string|null };
-type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string; strategies:{id:string;name:string}[] };
+type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string; timezone:string; strategies:{id:string;name:string}[] };
 
 const cash = (n:number,c:string) => new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
 const Panel = ({title,children}:{title:string;children:ReactNode}) => <section className="panel"><div className="panel-header"><div><h2>{title}</h2></div></div>{children}</section>;
 const Empty = ({message}:{message:string}) => <div className="table-empty"><b>No records to display</b><p>{message}</p></div>;
 
 export default function AdvancedModules(p:Props) {
- const [calendarMonth,setCalendarMonth] = useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const dayKey=(stamp:string)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp));}catch{return new Date(stamp).toISOString().slice(0,10);}};
+ const [calendarMonth,setCalendarMonth] = useState(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);return new Date(year,month-1,1);});
+ useEffect(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);setCalendarMonth(current=>current.getFullYear()===year&&current.getMonth()===month-1?current:new Date(year,month-1,1));},[p.timezone]);
  const selectedTrades = p.trades.filter(t=>(p.environment==='personal'||p.environment==='prop_firm')?t.trading_account_id===p.scopeId:t.testing_workspace_id===p.scopeId);
  const [lotSize,setLotSize] = useState('');
  const [pipValue,setPipValue] = useState('');
@@ -54,11 +56,11 @@ export default function AdvancedModules(p:Props) {
  const periodRows = useMemo(()=>{
   const grouped=new Map<string,{trades:number;wins:number;losses:number;pnl:number}>();
   closed.forEach(t=>{
-   const d=new Date(t.closed_at||t.opened_at);let key='';
-   if(p.page==='Daily performance')key=d.toISOString().slice(0,10);
-   else if(p.page==='Weekly performance'){const day=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));key=day.toISOString().slice(0,10);}
-   else if(p.page==='Monthly performance')key=d.toISOString().slice(0,7);
-   else key=String(d.getUTCFullYear());
+   const dateKey=dayKey(t.closed_at||t.opened_at);let key='';
+   if(p.page==='Daily performance')key=dateKey;
+   else if(p.page==='Weekly performance'){const [year,month,day]=dateKey.split('-').map(Number);const weekStart=new Date(Date.UTC(year,month-1,day));weekStart.setUTCDate(weekStart.getUTCDate()-((weekStart.getUTCDay()+6)%7));key=weekStart.toISOString().slice(0,10);}
+   else if(p.page==='Monthly performance')key=dateKey.slice(0,7);
+   else key=dateKey.slice(0,4);
    const row=grouped.get(key)||{trades:0,wins:0,losses:0,pnl:0};
    row.trades++;row.pnl+=t.net_pnl||0;if((t.net_pnl||0)>0)row.wins++;if((t.net_pnl||0)<0)row.losses++;grouped.set(key,row);
   });
@@ -76,7 +78,7 @@ export default function AdvancedModules(p:Props) {
    const first=new Date(year,month,1);const mondayOffset=(first.getDay()+6)%7;
    const gridStart=new Date(year,month,1-mondayOffset);
    const weekRows=Array.from({length:6},(_,week)=>{
-    const days=Array.from({length:5},(_,day)=>{const date=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+week*7+day);const key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');const records=closed.filter(t=>{const stamp=t.closed_at||t.opened_at;const d=new Date(stamp);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')===key;});return {date,key,records,pnl:records.reduce((sum,t)=>sum+(t.net_pnl||0),0)};});
+    const days=Array.from({length:5},(_,day)=>{const date=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+week*7+day);const key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');const records=closed.filter(t=>dayKey(t.closed_at||t.opened_at)===key);return {date,key,records,pnl:records.reduce((sum,t)=>sum+(t.net_pnl||0),0)};});
     const trades=days.flatMap(d=>d.records);return {days,trades,pnl:trades.reduce((sum,t)=>sum+(t.net_pnl||0),0),inMonth:days.some(d=>d.date.getMonth()===month)};
    }).filter(w=>w.inMonth);
    const monthTrades=weekRows.flatMap(w=>w.days.filter(d=>d.date.getMonth()===month&&d.date.getFullYear()===year).flatMap(d=>d.records));const monthPnl=monthTrades.reduce((sum,t)=>sum+(t.net_pnl||0),0);
