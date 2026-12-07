@@ -85,3 +85,76 @@ export function payoutCycleTrades<T extends { closed_at?: string | null; opened_
     cycleStart,
   };
 }
+
+
+export type ChallengeProgress = {
+  netPnl: number;
+  targetAmount: number | null;
+  targetProgressPercent: number | null;
+  tradingDays: number;
+  minimumTradingDays: number | null;
+  maximumTradingDays: number | null;
+  minimumDaysMet: boolean | null;
+  maximumDaysExceeded: boolean;
+};
+
+/** Summarize recorded progress for the active challenge, without mixing payout cycles or accounts. */
+export function calculateChallengeProgress(
+  trades: Array<{ closed_at?: string | null; opened_at: string; net_pnl: number | null }>,
+  startedAt: string | null | undefined,
+  accountSize: number,
+  profitTargetPercent: number | null | undefined,
+  minimumTradingDays: number | null | undefined,
+  maximumTradingDays: number | null | undefined,
+  timezone = 'UTC',
+): ChallengeProgress {
+  const start = startedAt ? new Date(startedAt).getTime() : Number.NEGATIVE_INFINITY;
+  const eligible = trades.filter(trade => {
+    const stamp = new Date(trade.closed_at || trade.opened_at).getTime();
+    return Number.isFinite(stamp) && stamp >= start;
+  });
+  const netPnl = eligible.reduce((sum, trade) => sum + (Number.isFinite(Number(trade.net_pnl)) ? Number(trade.net_pnl) : 0), 0);
+  const tradingDays = groupDailyNetPnl(eligible, timezone).length;
+  const minimum = minimumTradingDays ?? null;
+  const maximum = maximumTradingDays ?? null;
+  const targetAmount = profitTargetPercent !== null && profitTargetPercent !== undefined &&
+    Number.isFinite(profitTargetPercent) && profitTargetPercent > 0 && Number.isFinite(accountSize) && accountSize > 0
+    ? accountSize * profitTargetPercent / 100
+    : null;
+  return {
+    netPnl,
+    targetAmount,
+    targetProgressPercent: targetAmount ? netPnl / targetAmount * 100 : null,
+    tradingDays,
+    minimumTradingDays: minimum,
+    maximumTradingDays: maximum,
+    minimumDaysMet: minimum === null ? null : tradingDays >= minimum,
+    maximumDaysExceeded: maximum !== null && tradingDays > maximum,
+  };
+}
+
+export type DailyProfitCap = {
+  capAmount: number | null;
+  dailyProfit: number;
+  usagePercent: number | null;
+  exceeded: boolean;
+};
+
+/** Compare the current trading day's positive net result with a configured account-size cap. */
+export function calculateDailyProfitCap(
+  dailyNetPnl: number,
+  accountSize: number,
+  capPercent: number | null | undefined,
+): DailyProfitCap {
+  const dailyProfit = Math.max(0, Number.isFinite(dailyNetPnl) ? dailyNetPnl : 0);
+  const capAmount = capPercent !== null && capPercent !== undefined &&
+    Number.isFinite(capPercent) && capPercent > 0 && Number.isFinite(accountSize) && accountSize > 0
+    ? accountSize * capPercent / 100
+    : null;
+  return {
+    capAmount,
+    dailyProfit,
+    usagePercent: capAmount ? dailyProfit / capAmount * 100 : null,
+    exceeded: capAmount !== null && dailyProfit > capAmount,
+  };
+}
