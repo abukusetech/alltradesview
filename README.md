@@ -13,6 +13,11 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Trade journal entries with mindset, confidence, discipline and reflection fields.
 - Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
 - Prop firm account records, rule management, challenge phases and payout tracking with status updates.
+- Dedicated timezone-aware Daily Analysis with close-to-close account path, trade-level daily statistics and persistent account/date reviews.
+- Private multi-image trade screenshot uploads and a journal gallery linked to individual trade records.
+- Account-specific Prop Firm protection centre for daily loss, static/trailing drawdown, recorded open risk, Instant payout-cycle consistency, daily profit caps, challenge profit targets and trading-day requirements.
+- Timestamped balance/equity snapshots with historical high-water-mark calculations and stale-equity warnings.
+- Complete paginated loading of trade and financial transaction history for account-level reports and calculations.
 - Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys.
 - Automatic creation of a default personal trading account after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
