@@ -48,12 +48,17 @@ export function groupDailyNetPnl(
   timezone = 'UTC',
 ): DailyProfit[] {
   const byDay = new Map<string, number>();
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone || 'UTC',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+  } catch {
+    formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
+  }
   for (const trade of trades) {
     if (trade.net_pnl === null || !Number.isFinite(Number(trade.net_pnl))) continue;
     const stamp = trade.closed_at || trade.opened_at;
