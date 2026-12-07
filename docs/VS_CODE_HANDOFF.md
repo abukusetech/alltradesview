@@ -67,3 +67,36 @@ Do not merge to `main` or deploy until local testing is complete and the account
 - Added automated unit tests for the consistency calculations.
 - A local install/build/test could not be run in this session because the GitHub host was not reachable from the local shell. Run the commands above in VS Code before merging.
 - No Vercel deployment was manually initiated. GitHub reported a pending Vercel status check on the branch; the connected Vercel deployment listing returned no deployment records for this branch at the time of inspection.
+
+
+## Latest development updates
+
+The development branch now also includes the following reliability and workflow improvements:
+
+- Initial login and manual refresh load trade history in pages (up to 50,000 records) rather than silently limiting the first view to 100 trades.
+- Initial login loads private trade screenshot attachments and signed preview URLs, so the journal gallery is populated before the first manual refresh.
+- Financial transaction history is paginated (up to 50,000 records). New transactions must use the linked trading account currency; legacy mismatched-currency rows are excluded from account balance and statement calculations rather than being added without conversion.
+- Account snapshots load the newest history in pages (up to 50,000 records), are restored to chronological order, and use linear-time high-water-mark / maximum drawdown calculations.
+- Balance-based drawdown uses the current estimated balance; equity-based monitoring warns when no equity snapshot exists or the latest snapshot is older than 24 hours.
+- The Prop Firm protection centre now displays configured daily profit caps, active challenge profit-target progress and minimum / maximum trading-day progress. Funded challenges remain selected for account monitoring.
+- Custom Prop Firm rules support edit, activate, pause and delete actions.
+- Daily review loading clears the previous date's form state and prevents saving until the selected account/date review has loaded.
+- Daily, weekly, monthly and yearly realized reports, trading calendar grouping, and monthly cash-flow statements use the profile timezone and trade close dates. Session win rates exclude open trades.
+- Screenshot file type and size validation happens before a trade is written. If an upload fails after a trade is saved, the UI reports the partial success and refreshes rather than leaving the form open for an accidental duplicate.
+- Daily equity chart scaling uses the selected day's actual equity range.
+
+## Latest local verification required
+
+After pulling the latest branch updates, run all checks again because the earlier 9-test verification predates these commits:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+The new prop-firm metrics tests cover challenge start-date scoping, distinct trading-day counts and daily profit-cap calculations. The earlier local run passed 9 tests; rerun the suite to verify the expanded test count and all latest code changes.
+
+The branch remains unmerged. Do not deploy to Vercel or merge to `main` until the latest local checks and the user's functional review are complete. Account-specific prop firm rules must still be checked against each firm's current official rulebook. Equity-based and trailing monitoring remains record-based and depends on timely manual snapshots; it is not a live broker connection.
