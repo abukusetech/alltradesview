@@ -42,7 +42,7 @@ export default function AdvancedModules(p:Props) {
  const pf = grossLoss ? grossWin/grossLoss : null;
  const averageR = closed.filter(t=>t.r_multiple!==null).length ? closed.reduce((s,t)=>s+(t.r_multiple||0),0)/closed.filter(t=>t.r_multiple!==null).length : null;
  const currency = p.currency || 'USD';
- const scopedTransactions = p.transactions.filter(tx=>tx.trading_account_id===p.scopeId);
+ const scopedTransactions = p.transactions.filter(tx=>tx.trading_account_id===p.scopeId&&tx.currency===currency);
  const monthRows = useMemo(()=>{
   const map = new Map<string,{income:number;expense:number;count:number}>();
   scopedTransactions.forEach(tx=>{const key=dayKey(tx.occurred_at).slice(0,7);const row=map.get(key)||{income:0,expense:0,count:0};const positive=['deposit','income','payout'].includes(tx.transaction_type);if(positive)row.income+=tx.amount;else row.expense+=tx.amount;row.count++;map.set(key,row);});
