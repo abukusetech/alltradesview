@@ -93,7 +93,7 @@ export default function App() {
  const [trades,setTrades] = useState<Trade[]>([]);
  const [tradeAttachments,setTradeAttachments] = useState<TradeAttachment[]>([]);
  const [tradeImageFiles,setTradeImageFiles] = useState<File[]>([]);
- const [tradeImageRole,setTradeImageRole] = useState<AttachmentRole>('annotated');
+ const [tradeImageRole,setTradeImageRole] = useState<AttachmentRole>('general');
  const [tradeImageCaption,setTradeImageCaption] = useState('');
  const [accounts,setAccounts] = useState<Account[]>([]);
  const [workspaces,setWorkspaces] = useState<TestingWorkspace[]>([]);
@@ -366,7 +366,7 @@ export default function App() {
   for(const file of imageFiles){
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=session.user.id+'/trades/'+savedTradeId+'/'+crypto.randomUUID()+'_'+safeName;
    const {error:uploadError}=await supabase.storage.from('alltradesview-private').upload(path,file,{contentType:file.type,upsert:false});
-   if(uploadError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshot upload failed: '+uploadError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('annotated');setShowTrade(false);setEditingTrade(null);await refresh();return;}
+   if(uploadError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshot upload failed: '+uploadError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('general');setShowTrade(false);setEditingTrade(null);await refresh();return;}
    uploadedPaths.push(path);
   }
   if(uploadedPaths.length){const existingAttachmentCount=tradeAttachments.filter(item=>item.trade_id===savedTradeId).length;const rows=uploadedPaths.map((path,index)=>({user_id:session.user.id,trade_id:savedTradeId,storage_path:path,file_name:imageFiles[index].name,content_type:imageFiles[index].type,file_size_bytes:imageFiles[index].size,role:tradeImageRole,caption:tradeImageCaption.trim()||null,sort_order:existingAttachmentCount+index}));const {error:attachmentError}=await supabase.from('trade_attachments').insert(rows);if(attachmentError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshots could not be linked: '+attachmentError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('annotated');setShowTrade(false);setEditingTrade(null);await refresh();return;}}
