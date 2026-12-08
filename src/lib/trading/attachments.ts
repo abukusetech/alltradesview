@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../types/database';
-export type AttachmentRole = 'before' | 'during' | 'after' | 'general';
+export type AttachmentRole = 'pre-entry' | 'entry' | 'management' | 'exit' | 'post-trade' | 'annotated';
 export type TradeAttachment = Database['public']['Tables']['trade_attachments']['Row'] & { signed_url?: string };
 const bucket = 'alltradesview-private';
 export async function uploadTradeAttachment(client: SupabaseClient<Database>, userId: string, tradeId: string, file: File, metadata: { role?: AttachmentRole; caption?: string | null; sort_order?: number }) {
