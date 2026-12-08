@@ -100,3 +100,22 @@ npm run build
 The new prop-firm metrics tests cover challenge start-date scoping, distinct trading-day counts and daily profit-cap calculations. The earlier local run passed 9 tests; rerun the suite to verify the expanded test count and all latest code changes.
 
 The branch remains unmerged. Do not deploy to Vercel or merge to `main` until the latest local checks and the user's functional review are complete. Account-specific prop firm rules must still be checked against each firm's current official rulebook. Equity-based and trailing monitoring remains record-based and depends on timely manual snapshots; it is not a live broker connection.
+
+
+## Phase 1 trading workspace additions
+
+The current feature branch adds these dedicated pages without replacing the existing workspace shell or legacy pages:
+
+- Trade gallery: browse screenshots by trade and stage; add, caption, reorder and remove screenshots from the trade editor.
+- Trading Psychology: save account-scoped emotion, confidence, discipline and reflection check-ins; review outcomes by trade emotion.
+- Trading Goals: create, edit, complete and delete goals with live progress for closed trades, win rate, net P&L, drawdown and journal-entry counts.
+- Portfolio: compare accounts while grouping totals by currency to avoid mixing unlike currencies; estimated balances include matching-currency cashflows and realised P&L.
+- Advanced Reports: profile-timezone date filtering, daily summaries, and trade/daily CSV downloads.
+- Prop Firm risk panel extracted to its own component; rule foundations cover daily loss, static/trailing drawdown, consistency, profit caps and trading-day constraints.
+- Automatic balance snapshots are recorded after every saved closed trade. Equity is labelled as an estimated realised balance when no broker floating-equity feed is connected.
+
+### Supabase setup required before local feature testing
+
+Apply all new SQL migrations in timestamp order, including the idempotent account-snapshot reconciliation migration, owner-scoped foreign keys and secure trading-account deletion RPC. Deploy the `delete-trading-account` Edge Function to the connected Supabase project after setting the standard Supabase function secrets. Do not deploy the website to Vercel as part of this local test workflow.
+
+The trading-account deletion flow uses password reauthentication plus an exact `DELETE` confirmation. It removes account-linked storage objects before running the database cleanup RPC. If storage cleanup fails, database rows are retained and the user is asked to retry. The cleanup RPC deletes dependent relational records in a single database transaction.

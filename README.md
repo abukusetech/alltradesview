@@ -44,3 +44,12 @@ Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual 
 
 ## Remaining launch work
 Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, sitemap generation after the production domain is known, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
+
+
+## Trading workspace modules and database setup
+
+The feature branch adds dedicated Trade Gallery, Trading Psychology, Trading Goals, Portfolio and Advanced Reports pages, an extracted Prop Firm Risk Panel, timezone-safe trading helpers, CSV exports, and account-scoped snapshot/journal services.
+
+Before testing the new database-backed pages against Supabase, apply the additive migrations in `supabase/migrations` in timestamp order. The account deletion workflow also requires deploying the `delete-trading-account` Edge Function and its database RPC migration. These changes are source-controlled only; no production deployment is performed by this branch update.
+
+Trading-account deletion requires recent password reauthentication and the exact `DELETE` confirmation. It removes linked private screenshots and certificates, trade-linked journals, trades, financial records, snapshots, daily reviews, psychology logs, linked Prop Firm records, and the trading account.

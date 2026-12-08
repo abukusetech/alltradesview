@@ -91,6 +91,7 @@ export type Database = {
           snapshot_date: string
           trading_account_id: string
           user_id: string
+          notes: string | null
         }
         Insert: {
           balance: number
@@ -100,6 +101,7 @@ export type Database = {
           snapshot_date: string
           trading_account_id: string
           user_id: string
+          notes?: string | null
         }
         Update: {
           balance?: number
@@ -109,6 +111,7 @@ export type Database = {
           snapshot_date?: string
           trading_account_id?: string
           user_id?: string
+          notes?: string | null
         }
         Relationships: [
           {
@@ -117,6 +120,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trading_accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_snapshots_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -179,6 +189,8 @@ export type Database = {
           updated_at: string
           user_id: string
           what_went_well: string | null
+          plan_for_tomorrow: string | null
+          notes: string | null
         }
         Insert: {
           created_at?: string
@@ -190,6 +202,8 @@ export type Database = {
           updated_at?: string
           user_id: string
           what_went_well?: string | null
+          plan_for_tomorrow?: string | null
+          notes?: string | null
         }
         Update: {
           created_at?: string
@@ -201,6 +215,8 @@ export type Database = {
           updated_at?: string
           user_id?: string
           what_went_well?: string | null
+          plan_for_tomorrow?: string | null
+          notes?: string | null
         }
         Relationships: [
           {
@@ -209,6 +225,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trading_accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_reviews_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -362,6 +385,53 @@ export type Database = {
           },
         ]
       }
+      psychology_logs: {
+        Row: {
+          confidence_score: number | null
+          created_at: string
+          discipline_score: number | null
+          emotion: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id: string
+          log_date: string
+          notes: string | null
+          trading_account_id: string | null
+          user_id: string
+        }
+        Insert: {
+          confidence_score?: number | null
+          created_at?: string
+          discipline_score?: number | null
+          emotion: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          log_date?: string
+          notes?: string | null
+          trading_account_id?: string | null
+          user_id: string
+        }
+        Update: {
+          confidence_score?: number | null
+          created_at?: string
+          discipline_score?: number | null
+          emotion?: string
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          log_date?: string
+          notes?: string | null
+          trading_account_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "psychology_logs_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -401,6 +471,10 @@ export type Database = {
           daily_loss_limit: number | null
           drawdown_type: string
           drawdown_basis: string
+          daily_loss_limit_type: 'amount' | 'percent'
+          max_loss_limit_type: 'amount' | 'percent'
+          trailing_drawdown_amount: number | null
+          consistency_basis: 'net_profit' | 'gross_profit'
           consistency_rule_percent: number | null
           max_daily_profit_percent: number | null
           min_trading_days: number | null
@@ -427,6 +501,10 @@ export type Database = {
           daily_loss_limit?: number | null
           drawdown_type?: string
           drawdown_basis?: string
+          daily_loss_limit_type?: 'amount' | 'percent'
+          max_loss_limit_type?: 'amount' | 'percent'
+          trailing_drawdown_amount?: number | null
+          consistency_basis?: 'net_profit' | 'gross_profit'
           consistency_rule_percent?: number | null
           max_daily_profit_percent?: number | null
           min_trading_days?: number | null
@@ -452,6 +530,10 @@ export type Database = {
           daily_loss_limit?: number | null
           drawdown_type?: string
           drawdown_basis?: string
+          daily_loss_limit_type?: 'amount' | 'percent'
+          max_loss_limit_type?: 'amount' | 'percent'
+          trailing_drawdown_amount?: number | null
+          consistency_basis?: 'net_profit' | 'gross_profit'
           consistency_rule_percent?: number | null
           max_daily_profit_percent?: number | null
           min_trading_days?: number | null
@@ -754,6 +836,9 @@ export type Database = {
           file_name: string
           file_size_bytes: number | null
           id: string
+          role: 'before' | 'during' | 'after' | 'general'
+          caption: string | null
+          sort_order: number
           journal_id: string | null
           storage_path: string
           trade_id: string | null
@@ -766,6 +851,9 @@ export type Database = {
           file_name: string
           file_size_bytes?: number | null
           id?: string
+          role?: 'before' | 'during' | 'after' | 'general'
+          caption?: string | null
+          sort_order?: number
           journal_id?: string | null
           storage_path: string
           trade_id?: string | null
@@ -777,6 +865,9 @@ export type Database = {
           file_name?: string
           file_size_bytes?: number | null
           id?: string
+          role?: 'before' | 'during' | 'after' | 'general'
+          caption?: string | null
+          sort_order?: number
           journal_id?: string | null
           storage_path?: string
           trade_id?: string | null

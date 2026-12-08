@@ -1,11 +1,12 @@
 export type DrawdownType = 'static' | 'trailing';
 export type DrawdownBasis = 'balance' | 'equity';
+export type LimitType = 'amount' | 'percent';
 export type PropFirmAccountRules = {
   accountSize: number;
   dailyLossLimit: number | null;
-  dailyLossLimitType?: 'amount' | 'percent';
+  dailyLossLimitType?: LimitType;
   maxLossLimit: number | null;
-  maxLossLimitType?: 'amount' | 'percent';
+  maxLossLimitType?: LimitType;
   drawdownType: DrawdownType;
   drawdownBasis: DrawdownBasis;
   trailingDrawdownAmount?: number | null;
@@ -15,10 +16,20 @@ export type PropFirmAccountRules = {
   minTradingDays?: number | null;
   maxTradingDays?: number | null;
 };
-export type EquityPoint = { at: string; balance: number; equity: number };
+export type EquityPoint = {
+  timestamp: string;
+  balance: number;
+  equity: number;
+  dailyNetPnl?: number;
+  tradingDay?: string;
+};
 export type RuleSnapshot = {
-  balance: number; equity: number; highWatermark: number;
-  dayStartBalance: number; dayStartEquity: number; tradingDays: number;
+  balance: number;
+  equity: number;
+  highWatermark: number;
+  dayStartBalance: number;
+  dayStartEquity: number;
+  tradingDays: number;
 };
 export type RuleContext = {
   rules: PropFirmAccountRules;
@@ -29,5 +40,12 @@ export type RuleContext = {
   bestWinningDay: number;
   payoutCycleDays: number[];
 };
-export type RuleStatus = 'pass' | 'warning' | 'breach' | 'unavailable';
-export type RuleResult = { key: string; label: string; status: RuleStatus; used: number | null; limit: number | null; percent: number | null; message: string };
+export type RuleResult = {
+  key: string;
+  label: string;
+  status: 'pass' | 'warning' | 'breach' | 'unavailable';
+  used: number | null;
+  limit: number | null;
+  percent: number | null;
+  message: string;
+};
