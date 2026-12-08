@@ -10,11 +10,11 @@ export default function TradeGalleryBrowser({attachments,trades,timezone}:Props)
  const [selectedTradeId,setSelectedTradeId]=useState<string|null>(null);const [activeIndex,setActiveIndex]=useState<number|null>(null);
  const groups=useMemo<Group[]>(()=>{
   const tradeById=new Map(trades.map(trade=>[trade.id,trade]));const grouped=new Map<string,TradeAttachment[]>();
-  for(const item of attachments){const trade=tradeById.get(item.trade_id);if(!trade||!item.signed_url||(role!=='all'&&item.role!==role))continue;
+  for(const item of attachments){if(!item.trade_id||!item.signed_url)continue;const trade=tradeById.get(item.trade_id);if(!trade||(role!=='all'&&item.role!==role))continue;
    const q=query.toLowerCase();const matches=!q||trade.symbol.toLowerCase().includes(q)||(trade.setup_name||'').toLowerCase().includes(q)||item.file_name.toLowerCase().includes(q)||(item.caption||'').toLowerCase().includes(q);
    if(matches)grouped.set(trade.id,[...(grouped.get(trade.id)||[]),item]);
   }
-  return [...grouped.entries()].map(([id,items])=>({trade:tradeById.get(id)!,items:items.sort((a,b)=>a.sort_order-b.sort_order||a.created_at.localeCompare(b.created_at))})).sort((a,b)=>new Date(b.trade.opened_at).getTime()-new Date(a.trade.opened_at).getTime());
+  return [...grouped.entries()].map(([id,items])=>({trade:tradeById.get(id)!,items:items.sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)||a.created_at.localeCompare(b.created_at))})).sort((a,b)=>new Date(b.trade.opened_at).getTime()-new Date(a.trade.opened_at).getTime());
  },[attachments,trades,query,role]);
  const selectedGroup=groups.find(group=>group.trade.id===selectedTradeId)||null;
  const activeItem=selectedGroup&&activeIndex!==null?selectedGroup.items[activeIndex]||null:null;

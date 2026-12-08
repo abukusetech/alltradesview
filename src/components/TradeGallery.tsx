@@ -19,12 +19,12 @@ export default function TradeGallery({files,onFilesChange,role,onRoleChange,capt
   };
   return <section className="trade-gallery-editor full-field">
     <div className="panel-header"><div><h3>Trade evidence gallery</h3><p>Attach up to 12 private chart files. JPG, PNG, WebP or PDF, maximum 10 MB each.</p></div></div>
-    {existing.length>0&&<div className="trade-gallery-existing">{existing.slice().sort((a,b)=>a.sort_order-b.sort_order).map((item,index)=><article key={item.id}>
+    {existing.length>0&&<div className="trade-gallery-existing">{existing.slice().sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)).map((item,index)=><article key={item.id}>
       {item.signed_url&&(item.content_type==='application/pdf'?<a className="trade-gallery-document-preview" href={item.signed_url} target="_blank" rel="noreferrer"><FileText size={28}/><span>Open PDF</span></a>:<a href={item.signed_url} target="_blank" rel="noreferrer"><img src={item.signed_url} alt={item.caption||item.file_name}/></a>)}
       <div className="trade-gallery-existing-copy"><b>{item.file_name}</b>
-        <label>Stage<select value={item.role} onChange={event=>onUpdateExisting(item,{role:event.target.value as AttachmentRole,caption:item.caption,sort_order:item.sort_order})}><option value="general">General</option><option value="before">Entry</option><option value="during">Management</option><option value="after">Exit</option></select></label>
+        <label>Stage<select value={(item.role||'general') as AttachmentRole} onChange={event=>onUpdateExisting(item,{role:event.target.value as AttachmentRole,caption:item.caption,sort_order:item.sort_order??0})}><option value="general">General</option><option value="before">Entry</option><option value="during">Management</option><option value="after">Exit</option></select></label>
         <label>Caption<input defaultValue={item.caption||''} maxLength={180} onBlur={event=>{if(event.target.value!==(item.caption||''))onUpdateExisting(item,{role:item.role,caption:event.target.value,sort_order:item.sort_order});}}/></label>
-        <div className="row-actions"><button type="button" className="text-button" disabled={index===0} onClick={()=>onUpdateExisting(item,{role:item.role,caption:item.caption,sort_order:item.sort_order-100})}>Move up</button><button type="button" className="text-button" onClick={()=>onDeleteExisting(item)}>Delete</button></div>
+        <div className="row-actions"><button type="button" className="text-button" disabled={index===0} onClick={()=>onUpdateExisting(item,{role:(item.role||'general') as AttachmentRole,caption:item.caption,sort_order:(item.sort_order??0)-100})}>Move up</button><button type="button" className="text-button" onClick={()=>onDeleteExisting(item)}>Delete</button></div>
       </div>
     </article>)}</div>}
     <div className="form-grid">
