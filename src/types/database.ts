@@ -908,6 +908,7 @@ export type Database = {
       trades: {
         Row: {
           account_balance_after: number | null
+          trade_context: Json
           after_chart_url: string | null
           before_chart_url: string | null
           closed_at: string | null
@@ -953,6 +954,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_balance_after?: number | null
+          trade_context?: Json
           after_chart_url?: string | null
           before_chart_url?: string | null
           closed_at?: string | null
