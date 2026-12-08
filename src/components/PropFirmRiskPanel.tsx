@@ -54,7 +54,7 @@ export default function PropFirmRiskPanel({firm,challenge,trades,payouts,balance
  const todaySnapshots=snapshots.filter(snapshot=>dayKey(new Date(snapshot.recorded_at))===todayKey);
  const dayStartSnapshot=todaySnapshots[0];
  const dailyReference=dayStartSnapshot?(firm?.drawdown_basis==='equity'?Number(dayStartSnapshot.equity):Number(dayStartSnapshot.balance)):null;
- const snapshotDailyLoss=dailyReference===null?null:Math.max(0,dailyReference-currentRuleValue);
+
  const paidPayouts=payouts.filter(payout=>payout.prop_firm_account_id===firm?.id&&payout.status==='paid');
  const cycle=payoutCycleTrades(trades.filter(trade=>trade.status==='closed'),paidPayouts.map(payout=>payout.paid_at));
  const consistencyDays=groupDailyNetPnl(cycle.trades,timezone);
@@ -70,7 +70,7 @@ export default function PropFirmRiskPanel({firm,challenge,trades,payouts,balance
  const challengeDaysStatus=challengeProgress.maximumDaysExceeded||(challengeProgress.maximumTradingDays!==null&&challengeProgress.tradingDays>=challengeProgress.maximumTradingDays&&challengeProgress.minimumDaysMet===false)?'DANGER':challengeProgress.minimumDaysMet===false?'CAUTION':'GOOD';
  const dailyProfitCap=calculateDailyProfitCap(dailyNet,accountSize,firm?.max_daily_profit_percent);
  const dailyProfitCapStatus=dailyProfitCap.usagePercent===null?'SET LIMIT':dailyProfitCap.exceeded?'DANGER':dailyProfitCap.usagePercent>=80?'CAUTION':'GOOD';
- // Do not let a same-day snapshot mask realised losses recorded by closed trades. Use whichever source shows the greater loss.\n const dailyLoss=Math.max(snapshotDailyLoss??0,Math.max(0,-dailyNet));
+ // Do not let a same-day snapshot mask realised losses recorded by closed trades. Use whichever source shows the greater loss.\n const dailyLoss=Math.max(dailyReference===null?0:Math.max(0,dailyReference-currentRuleValue),Math.max(0,-dailyNet));
  const openRisk=trades.filter(trade=>trade.status==='open').reduce((sum,trade)=>sum+Math.max(0,Number(trade.risk_amount||0)),0);
  const dailyLimitBase=dailyReference??accountSize;
  const dailyLimit=dailyLimitPercent===null?null:dailyLimitBase*dailyLimitPercent/100;
