@@ -377,7 +377,7 @@ export default function App() {
   if(!supabase)return;const {error:updateError}=await supabase.from('trade_attachments').update(changes).eq('id',item.id);if(updateError)setError(updateError.message);else await refresh();
  }
  async function deleteTradeAttachment(item:TradeAttachment){
-  if(!supabase||!window.confirm('Delete this screenshot permanently?'))return;
+  if(!supabase)return;
   const {error:fileError}=await supabase.storage.from('alltradesview-private').remove([item.storage_path]);if(fileError){setError('Could not remove screenshot file: '+fileError.message);return;}
   const {error:rowError}=await supabase.from('trade_attachments').delete().eq('id',item.id);if(rowError){setError('Screenshot file was removed, but its record could not be deleted: '+rowError.message);return;}await refresh();
  }
@@ -408,7 +408,7 @@ export default function App() {
  }
 
  async function deletePropRule(rule:PropFirmRule) {
-  if(!supabase||!window.confirm('Delete this prop firm rule?'))return;const {error:deleteError}=await supabase.from('prop_firm_rules').delete().eq('id',rule.id);if(deleteError)setError(deleteError.message);else await refresh();
+  if(!supabase||false)return;const {error:deleteError}=await supabase.from('prop_firm_rules').delete().eq('id',rule.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function saveChallenge(event:FormEvent<HTMLFormElement>) {
@@ -429,7 +429,7 @@ export default function App() {
  }
 
  async function deleteChallenge(challenge:PropFirmChallenge) {
-  if(!supabase||!window.confirm('Delete this challenge record?'))return;const {error:deleteError}=await supabase.from('prop_firm_challenges').delete().eq('id',challenge.id);if(deleteError)setError(deleteError.message);else await refresh();
+  if(!supabase||false)return;const {error:deleteError}=await supabase.from('prop_firm_challenges').delete().eq('id',challenge.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function saveStrategy(event:FormEvent<HTMLFormElement>) {
@@ -506,13 +506,13 @@ export default function App() {
  }
 
  async function deleteCertificate(certificate:Certificate) {
-  if(!supabase||!window.confirm('Delete this certificate and its uploaded file?'))return;
+  if(!supabase||false)return;
   if(certificate.storage_path){const {error:fileError}=await supabase.storage.from('alltradesview-private').remove([certificate.storage_path]);if(fileError){setError(fileError.message);return;}}
   const {error:deleteError}=await supabase.from('certificates').delete().eq('id',certificate.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function deletePayout(payout:Payout) {
-  if(!supabase||!window.confirm('Delete this payout record?'))return;const {error:deleteError}=await supabase.from('payouts').delete().eq('id',payout.id);if(deleteError)setError(deleteError.message);else await refresh();
+  if(!supabase||false)return;const {error:deleteError}=await supabase.from('payouts').delete().eq('id',payout.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function updatePayoutStatus(id:string,status:Payout['status']) {
@@ -543,7 +543,7 @@ export default function App() {
  }
 
  async function deleteGoal(goal:TradingGoal) {
-  if(!supabase||!window.confirm('Delete this trading goal?'))return;const {error:deleteError}=await supabase.from('trading_goals').delete().eq('id',goal.id);if(deleteError)setError(deleteError.message);else await refresh();
+  if(!supabase||false)return;const {error:deleteError}=await supabase.from('trading_goals').delete().eq('id',goal.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function saveTransaction(event:FormEvent<HTMLFormElement>) {
@@ -560,7 +560,7 @@ export default function App() {
  }
 
  async function deleteTransaction(transaction:FinancialTransaction) {
-  if(!supabase||!window.confirm('Delete this financial record?'))return;const {error:deleteError}=await supabase.from('financial_transactions').delete().eq('id',transaction.id);if(deleteError)setError(deleteError.message);else await refresh();
+  if(!supabase||false)return;const {error:deleteError}=await supabase.from('financial_transactions').delete().eq('id',transaction.id);if(deleteError)setError(deleteError.message);else await refresh();
  }
 
  async function savePropFirm(event:FormEvent<HTMLFormElement>) {
@@ -591,7 +591,7 @@ export default function App() {
  async function deletePropFirm(firm:PropFirm) {
   if(!supabase)return;
   if(firm.trading_account_id){deleteTradingAccount(firm.trading_account_id);return;}
-  if(!window.confirm('Permanently delete '+firm.firm_name+(firm.program_name?' · '+firm.program_name:'')+' and its linked challenges, rules, payouts and certificates? This cannot be undone.'))return;
+  
   const {data:certificateRows,error:certificateCheckError}=await supabase.from('certificates').select('id,storage_path').eq('prop_firm_account_id',firm.id);
   if(certificateCheckError){setError('Could not inspect linked certificate files: '+certificateCheckError.message);return;}
   const certificatePaths=(certificateRows||[]).map(item=>item.storage_path).filter((path):path is string=>Boolean(path));
@@ -618,7 +618,7 @@ export default function App() {
  }
 
  async function deleteJournal(entry:JournalEntry) {
-  if(!supabase||!window.confirm('Delete this journal entry?'))return;
+  if(!supabase||false)return;
   const {error:deleteError}=await supabase.from('journals').delete().eq('id',entry.id);
   if(deleteError)setError(deleteError.message);else await refresh();
  }
@@ -633,7 +633,7 @@ export default function App() {
  }
 
  async function deleteWorkspace(workspace:TestingWorkspace) {
-  if(!supabase||!window.confirm('Delete this testing workspace? Its linked trades must be removed first.'))return;
+  if(!supabase||false)return;
   const {error:deleteError}=await supabase.from('testing_workspaces').delete().eq('id',workspace.id);
   if(deleteError)setError(deleteError.message);else {if(scopeId===workspace.id)setScopeId('');await refresh();}
  }
@@ -745,7 +745,7 @@ export default function App() {
     {page==='Trading Psychology'&&(environment==='personal'||environment==='prop_firm')&&<PsychologyAndGoals view="psychology" userId={session.user.id} environment={environment} accountId={activeScopeId} goals={goals} trades={scopedTrades} currency={selectedCurrency} startingBalance={Number(selectedAccount?.initial_balance??0)} journalCount={journalTotalCount} timezone={profile.timezone} onAddGoal={()=>{setEditingGoal(null);setShowGoal(true);}} onEditGoal={goal=>{setEditingGoal(goal);setShowGoal(true);}} onToggleGoal={goal=>void updateGoal(goal.id,{is_completed:!goal.is_completed})} onDeleteGoal={goal=>void deleteGoal(goal)}/>}
     {page==='Trading Goals'&&<PsychologyAndGoals view="goals" userId={session.user.id} environment={environment} accountId={(environment==='personal'||environment==='prop_firm')?activeScopeId:''} goals={goals} trades={scopedTrades} currency={selectedCurrency} startingBalance={Number(selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0)} journalCount={journalTotalCount} timezone={profile.timezone} onAddGoal={()=>{setEditingGoal(null);setShowGoal(true);}} onEditGoal={goal=>{setEditingGoal(goal);setShowGoal(true);}} onToggleGoal={goal=>void updateGoal(goal.id,{is_completed:!goal.is_completed})} onDeleteGoal={goal=>void deleteGoal(goal)}/>}
     {page==='Trading Psychology'&&(environment==='backtesting'||environment==='forward_testing')&&<section className="panel"><h2>Trading psychology</h2><p>Psychology check-ins are available in Personal Trading and Prop Firm workspaces.</p></section>}
-    {page==='Trade journal'&&<section className="panel"><div className="panel-header"><div><h2>Trade history</h2><p>Review positions in {environments.find(e=>e.id===environment)?.label.toLowerCase()}.</p></div>{((environment==='personal'||environment==='prop_firm')?accounts.length>0:workspaces.length>0)&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Add trade</button>}</div><div className="table-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)}/></div><span>{filteredTrades.length} records</span></div><TradeTable trades={filteredTrades} currency={accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD'} detailed onEdit={trade=>{setEditingTrade(trade);setShowTrade(true);}} onDelete={async id=>{if(!supabase||!window.confirm('Permanently delete this trade?'))return;const {error:e}=await supabase.from('trades').delete().eq('id',id);if(e)setError(e.message);else await refresh();}}/><div className="journal-subpanel"><div className="panel-header"><div><h2>Trade screenshot gallery</h2><p>Private screenshots saved against individual trade records.</p></div></div>{tradeAttachments.filter(item=>filteredTrades.some(trade=>trade.id===item.trade_id)&&item.signed_url).length?<div className="trade-attachment-gallery">{tradeAttachments.filter(item=>filteredTrades.some(trade=>trade.id===item.trade_id)&&item.signed_url).map(item=><a className="trade-attachment-item" key={item.id} href={item.signed_url} target="_blank" rel="noreferrer"><img src={item.signed_url} alt={item.file_name}/><span>{item.file_name}</span></a>)}</div>:<p className="form-hint">No trade screenshots have been uploaded in this account yet. Add images when recording or editing a trade.</p>}</div><div className="journal-subpanel"><div className="panel-header"><div><h2>Trading notes & reflections</h2><p>Capture the thinking behind your trades in this environment.</p></div><button className="button button-secondary" onClick={()=>{setEditingJournal(null);setShowJournal(true);}}><Plus size={15}/> New entry</button></div>{journals.length?<div className="journal-list">{journals.map(entry=><article key={entry.id}><div className="account-icon"><BookOpen size={16}/></div><div><b>{entry.title}</b><p>{entry.content.slice(0,180)}</p></div><time>{new Date(entry.created_at).toLocaleDateString()}</time><div className="row-actions"><button className="text-button" onClick={()=>{setEditingJournal(entry);setShowJournal(true);}}>Edit</button><button className="button button-danger button-compact" title="Delete journal entry" onClick={()=>void deleteJournal(entry)}>Delete</button></div></article>)}</div>:<EmptyState title="No journal entries yet" body="Write a reflection, record your mindset or capture a lesson learned." action="Write first entry" onClick={()=>setShowJournal(true)}/>}</div></section>}
+    {page==='Trade journal'&&<section className="panel"><div className="panel-header"><div><h2>Trade history</h2><p>Review positions in {environments.find(e=>e.id===environment)?.label.toLowerCase()}.</p></div>{((environment==='personal'||environment==='prop_firm')?accounts.length>0:workspaces.length>0)&&<button className="button button-primary" onClick={()=>setShowTrade(true)}><Plus size={16}/> Add trade</button>}</div><div className="table-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)}/></div><span>{filteredTrades.length} records</span></div><TradeTable trades={filteredTrades} currency={accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD'} detailed onEdit={trade=>{setEditingTrade(trade);setShowTrade(true);}} onDelete={async id=>{if(!supabase)return;const {error:e}=await supabase.from('trades').delete().eq('id',id);if(e)setError(e.message);else await refresh();}}/><div className="journal-subpanel"><div className="panel-header"><div><h2>Trade screenshot gallery</h2><p>Private screenshots saved against individual trade records.</p></div></div>{tradeAttachments.filter(item=>filteredTrades.some(trade=>trade.id===item.trade_id)&&item.signed_url).length?<div className="trade-attachment-gallery">{tradeAttachments.filter(item=>filteredTrades.some(trade=>trade.id===item.trade_id)&&item.signed_url).map(item=><a className="trade-attachment-item" key={item.id} href={item.signed_url} target="_blank" rel="noreferrer"><img src={item.signed_url} alt={item.file_name}/><span>{item.file_name}</span></a>)}</div>:<p className="form-hint">No trade screenshots have been uploaded in this account yet. Add images when recording or editing a trade.</p>}</div><div className="journal-subpanel"><div className="panel-header"><div><h2>Trading notes & reflections</h2><p>Capture the thinking behind your trades in this environment.</p></div><button className="button button-secondary" onClick={()=>{setEditingJournal(null);setShowJournal(true);}}><Plus size={15}/> New entry</button></div>{journals.length?<div className="journal-list">{journals.map(entry=><article key={entry.id}><div className="account-icon"><BookOpen size={16}/></div><div><b>{entry.title}</b><p>{entry.content.slice(0,180)}</p></div><time>{new Date(entry.created_at).toLocaleDateString()}</time><div className="row-actions"><button className="text-button" onClick={()=>{setEditingJournal(entry);setShowJournal(true);}}>Edit</button><button className="button button-danger button-compact" title="Delete journal entry" onClick={()=>void deleteJournal(entry)}>Delete</button></div></article>)}</div>:<EmptyState title="No journal entries yet" body="Write a reflection, record your mindset or capture a lesson learned." action="Write first entry" onClick={()=>setShowJournal(true)}/>}</div></section>}
     {page==='Trading accounts'&&<section className="panel"><div className="panel-header"><div><h2>Accounts</h2><p>Track starting balances and group trades by account.</p></div><button className="button button-primary" onClick={()=>setShowAccount(true)}><Plus size={16}/> New account</button></div>{accounts.length?<div className="account-list large">{accounts.map(account=><AccountRow account={account} key={account.id} onEdit={()=>{setEditingAccount(account);setShowAccount(true);}} onArchive={()=>void archiveAccount(account.id)} onDelete={()=>void deleteTradingAccount(account.id)}/>)}</div>:<EmptyState title="No accounts created" body="Add your first account to organise trading activity." action="Create account" onClick={()=>setShowAccount(true)}/>}</section>}
     {page==='Risk calculator'&&<section className="risk-layout"><div className="panel"><div className="panel-header"><div><h2>Position size calculator</h2><p>Estimate volume from a cash risk limit and stop distance.</p></div></div><div className="form-grid"><label>Account balance<input type="number" min="0" step="any" value={riskBalance} placeholder={String(accounts.find(account=>account.id===scopeId)?.initial_balance??workspaces.find(workspace=>workspace.id===scopeId)?.starting_balance??'Enter balance')} onChange={e=>setRiskBalance(e.target.value)}/></label><label>Risk per trade (%)<input type="number" min="0" max="100" step="any" value={riskPercent} onChange={e=>setRiskPercent(e.target.value)}/></label><label>Instrument<select name="instrument" defaultValue="EURUSD"><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>USDCHF</option><option>USDCAD</option><option>AUDUSD</option><option>NZDUSD</option><option>EURJPY</option><option>GBPJPY</option><option>XAUUSD</option></select></label><label>Account currency<input value={selectedCurrency} readOnly/></label><label>Stop distance (pips)<input type="number" min="0" step="any" value={stopPips} onChange={e=>setStopPips(e.target.value)}/></label><label>Target distance (pips)<input type="number" min="0" step="any" value={targetPips} onChange={e=>setTargetPips(e.target.value)}/></label><label className="full-field">Pip value per standard lot ({selectedCurrency})<input type="number" min="0" step="any" value={pipValue} onChange={e=>setPipValue(e.target.value)}/></label></div><p className="form-hint">Enter the pip value for the instrument and account currency you are trading. This varies by pair, lot size and conversion rate.</p></div><div className="panel risk-results"><div className="eyebrow">CALCULATED VALUES</div><div><small>Cash risk</small><strong>{money(riskAmount,accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD')}</strong></div><div><small>Estimated position size</small><strong>{positionLots===null?'—':positionLots.toFixed(3)+' lots'}</strong></div><div><small>Reward to risk</small><strong>{rewardRisk===null?'—':'1 : '+rewardRisk.toFixed(2)}</strong></div><p>Calculator output is an estimate. Confirm pip value, contract size and account currency conversion with your broker before placing an order.</p></div></section>}
     {page==='Performance'&&<><div className="metric-grid"><Metric label="Closed trades" value={String(metrics.closed)} detail="Completed positions" icon={BookOpen}/><Metric label="Win rate" value={metrics.winRate===null?'—':metrics.winRate.toFixed(1)+'%'} detail="Winning trades / closed trades" icon={Target}/><Metric label="Net P&L" value={metrics.closed?money(metrics.netPnl,accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD'):'—'} detail="Recorded trade outcomes" icon={ChartNoAxesCombined}/><Metric label="Average R" value={metrics.averageR===null?'—':metrics.averageR.toFixed(2)+'R'} detail="Average recorded R multiple" icon={Activity}/></div><PerformanceDashboard trades={scopedTrades} cashflows={selectedCashflows} startingBalance={selectedAccount?.initial_balance??selectedWorkspace?.starting_balance??0} currency={selectedCurrency}/><section className="panel"><div className="panel-header"><div><h2>Strategy performance</h2><p className="muted-copy">Results from closed trades linked to each strategy in this selected account or workspace.</p></div></div>{strategyStats.length?<div className="table-wrap"><table><thead><tr><th>Strategy</th><th>Trades</th><th>Win rate</th><th className="align-right">Net P&L</th></tr></thead><tbody>{strategyStats.map(stat=><tr key={stat.id}><td>{stat.name}</td><td>{stat.count}</td><td>{stat.winRate?.toFixed(1)}%</td><td className="align-right">{money(stat.netPnl,accounts.find(a=>a.id===scopeId)?.currency||workspaces.find(w=>w.id===scopeId)?.currency||'USD')}</td></tr>)}</tbody></table></div>:<EmptyState title="No strategy results yet" body="Link a strategy when recording trades to build strategy-level performance statistics."/>}</section></>}
