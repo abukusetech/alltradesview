@@ -150,7 +150,8 @@ export default function App() {
  const [targetPips,setTargetPips] = useState('');
  const [pipValue,setPipValue] = useState('');
  const [mobileNav,setMobileNav] = useState(false);
- const [showSettingsPassword,setShowSettingsPassword] = useState(false);\n const [deletingOwnAccount,setDeletingOwnAccount] = useState(false);
+ const [showSettingsPassword,setShowSettingsPassword] = useState(false);
+ const [deletingOwnAccount,setDeletingOwnAccount] = useState(false);
 
  useEffect(() => {
   document.documentElement.dataset.theme = 'light';
@@ -370,8 +371,8 @@ export default function App() {
    if(uploadError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshot upload failed: '+uploadError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('general');setShowTrade(false);setEditingTrade(null);await refresh();return;}
    uploadedPaths.push(path);
   }
-  if(uploadedPaths.length){const existingAttachmentCount=tradeAttachments.filter(item=>item.trade_id===savedTradeId).length;const rows=uploadedPaths.map((path,index)=>({user_id:session.user.id,trade_id:savedTradeId,storage_path:path,file_name:imageFiles[index].name,content_type:imageFiles[index].type,file_size_bytes:imageFiles[index].size,role:tradeImageRole,caption:tradeImageCaption.trim()||null,sort_order:existingAttachmentCount+index}));const {error:attachmentError}=await supabase.from('trade_attachments').insert(rows);if(attachmentError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshots could not be linked: '+attachmentError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('annotated');setShowTrade(false);setEditingTrade(null);await refresh();return;}}
-  setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('annotated');setShowTrade(false);setEditingTrade(null);await refresh();
+  if(uploadedPaths.length){const existingAttachmentCount=tradeAttachments.filter(item=>item.trade_id===savedTradeId).length;const rows=uploadedPaths.map((path,index)=>({user_id:session.user.id,trade_id:savedTradeId,storage_path:path,file_name:imageFiles[index].name,content_type:imageFiles[index].type,file_size_bytes:imageFiles[index].size,role:tradeImageRole,caption:tradeImageCaption.trim()||null,sort_order:existingAttachmentCount+index}));const {error:attachmentError}=await supabase.from('trade_attachments').insert(rows);if(attachmentError){await supabase.storage.from('alltradesview-private').remove(uploadedPaths);setError('Trade was saved, but screenshots could not be linked: '+attachmentError.message);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('general');setShowTrade(false);setEditingTrade(null);await refresh();return;}}
+  setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('general');setShowTrade(false);setEditingTrade(null);await refresh();
  }
 
  async function updateTradeAttachment(item:TradeAttachment,changes:Pick<TradeAttachment,'role'|'caption'|'sort_order'>){
@@ -777,7 +778,7 @@ export default function App() {
     {!['Overview','Calendar','Daily Analysis','Trade journal','Trade gallery','Trading accounts','Portfolio','Advanced Reports','Trading Psychology','Trading Goals','Performance','Prop firms','Payouts','Certificates','Goals','Financial records','Risk calculator','Settings','Help & support','Admin','Strategies','Prop firm rules','Challenges','Open trades','Closed trades','Strategy performance','Session analysis','Mistake analysis','Backtesting','Forward testing','Analytics','Account comparison','Financial reports','Monthly statements','Payout analytics','Progress','Equity curve','Drawdown analysis','Pip calculator','Risk exposure'].includes(page)&&<section className="panel coming-panel"><div className="coming-icon"><ShieldCheck size={23}/></div><h2>{page}</h2><p>This module is part of the platform build plan. Records will remain scoped to the selected trading environment.</p></section>}
    </section>
   </main>
-  {showTrade&&<Modal title={editingTrade?'Edit trade':'Record a trade'} onClose={()=>{setShowTrade(false);setEditingTrade(null);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('annotated');}}><form className="form-grid trade-entry-form" onSubmit={saveTrade}>
+  {showTrade&&<Modal title={editingTrade?'Edit trade':'Record a trade'} onClose={()=>{setShowTrade(false);setEditingTrade(null);setTradeImageFiles([]);setTradeImageCaption('');setTradeImageRole('general');}}><form className="form-grid trade-entry-form" onSubmit={saveTrade}>
    <div className="trade-form-section full-field"><b>01 · TRADE & ACCOUNT</b><small>Execution facts exactly as recorded by your broker.</small></div>
    {(environment==='personal'||environment==='prop_firm')?<label>Trading account<select name="trading_account_id" required defaultValue={editingTrade?.trading_account_id||scopeId}><option value="" disabled>Select account</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>:<label>Testing workspace<select name="testing_workspace_id" required defaultValue={editingTrade?.testing_workspace_id||scopeId}><option value="" disabled>Select workspace</option>{workspaces.map(workspace=><option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>}
    <label>Entry date & time<input name="opened_at" type="datetime-local" required defaultValue={editingTrade?new Date(editingTrade.opened_at).toISOString().slice(0,16):new Date().toISOString().slice(0,16)}/></label>
