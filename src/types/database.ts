@@ -999,6 +999,7 @@ export type Database = {
         }
         Update: {
           account_balance_after?: number | null
+          trade_context?: Json
           after_chart_url?: string | null
           before_chart_url?: string | null
           closed_at?: string | null
