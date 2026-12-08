@@ -84,6 +84,16 @@ async function signTradeAttachments(client: NonNullable<typeof supabase>, rows:O
  return signed;
 }
 
+type WorkspaceViewState = {environment:Environment;page:string;scopeId:string};
+const WORKSPACE_VIEW_STORAGE_KEY = 'alltradesview.workspace-view.v1';
+function readWorkspaceViewState():WorkspaceViewState {
+ try {
+  const saved=JSON.parse(localStorage.getItem(WORKSPACE_VIEW_STORAGE_KEY)||'null') as Partial<WorkspaceViewState>|null;
+  const validEnvironments:Environment[]=['personal','prop_firm','backtesting','forward_testing'];
+  return {environment:validEnvironments.includes(saved?.environment as Environment)?saved!.environment as Environment:'personal',page:typeof saved?.page==='string'&&saved.page.trim()?saved.page:'Overview',scopeId:typeof saved?.scopeId==='string'?saved.scopeId:''};
+ } catch { return {environment:'personal',page:'Overview',scopeId:''}; }
+}
+
 export default function App() {
  const [session,setSession] = useState<Session|null>(null);
  const [isAdmin,setIsAdmin] = useState(false);
@@ -99,9 +109,12 @@ export default function App() {
  const [recoveryMode,setRecoveryMode] = useState(false);
  const [authError,setAuthError] = useState('');
  const [busy,setBusy] = useState(false);
- const [environment,setEnvironment] = useState<Environment>('personal');
- const [scopeId,setScopeId] = useState('');
- const [page,setPage] = useState('Overview');
+ const [environment,setEnvironment] = useState<Environment>(()=>readWorkspaceViewState().environment);
+ const [scopeId,setScopeId] = useState<string>(()=>readWorkspaceViewState().scopeId);
+ const [page,setPage] = useState<string>(()=>readWorkspaceViewState().page);
+ useEffect(()=>{
+  try { localStorage.setItem(WORKSPACE_VIEW_STORAGE_KEY,JSON.stringify({environment,page,scopeId} satisfies WorkspaceViewState)); } catch { /* Storage may be unavailable; the workspace remains usable. */ }
+ },[environment,page,scopeId]);
  const [trades,setTrades] = useState<Trade[]>([]);
  const [tradeAttachments,setTradeAttachments] = useState<TradeAttachment[]>([]);
  const [tradeImageFiles,setTradeImageFiles] = useState<File[]>([]);
@@ -206,7 +219,8 @@ export default function App() {
     setTrades((tradeResult.data||[]) as Trade[]);
     setAccounts((accountResult.data||[]) as Account[]);
     setWorkspaces((workspaceResult.data||[]) as TestingWorkspace[]);
-    setScopeId((environment==='personal'||environment==='prop_firm')?(accountResult.data?.[0]?.id||''):(workspaceResult.data?.[0]?.id||''));
+    const availableScopeIds=(environment==='personal'||environment==='prop_firm'?(accountResult.data||[]):(workspaceResult.data||[])).map(item=>item.id);
+    setScopeId(currentScopeId=>availableScopeIds.includes(currentScopeId)?currentScopeId:(availableScopeIds[0]||''));
    }
    if(!attachmentResult.error&&attachmentResult.data){
     const withUrls=await signTradeAttachments(client,attachmentResult.data as Omit<TradeAttachment,'signed_url'>[]);
