@@ -24,7 +24,7 @@ export default function PsychologyAndGoals({view,userId,environment,accountId,go
    const progress=goal.target_value>0?(inverse?Math.max(0,1-current/goal.target_value):Math.max(0,current/goal.target_value))*100:0;
    const achieved=inverse?current<=goal.target_value:current>=goal.target_value;
    return {goal,current,progress:Math.min(100,progress),achieved};
- }),[goals,closed,startingBalance,journalCount]);
+ }),[goals,closed,startingBalance,journalCount,timezone]);
  const fmt=(value:number)=>new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(value);
  const display=(goal:Goal,current:number)=>goal.metric==='net_pnl'?fmt(current):goal.metric==='win_rate_percent'||goal.metric==='max_drawdown_percent'?current.toFixed(1)+'%':String(Math.round(current));
  return <section className="psychology-goals"><div className="page-heading"><div><span className="eyebrow">TRADER DEVELOPMENT</span><h1>{view==='psychology'?'Trading Psychology':'Trading Goals'}</h1><p>{view==='psychology'?'Track your mindset, review emotional patterns and build consistent decision habits.':'Set measurable objectives and track progress within this trading environment.'}</p></div></div>
