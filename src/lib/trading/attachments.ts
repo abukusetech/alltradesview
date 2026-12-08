@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../types/database';
-export type AttachmentRole = 'pre-entry' | 'entry' | 'management' | 'exit' | 'post-trade' | 'annotated';
+export type AttachmentRole = 'general' | 'before' | 'during' | 'after';
 export type TradeAttachment = Database['public']['Tables']['trade_attachments']['Row'] & { signed_url?: string };
 const bucket = 'alltradesview-private';
 export async function uploadTradeAttachment(client: SupabaseClient<Database>, userId: string, tradeId: string, file: File, metadata: { role?: AttachmentRole; caption?: string | null; sort_order?: number }) {
@@ -11,7 +11,7 @@ export async function uploadTradeAttachment(client: SupabaseClient<Database>, us
   if (uploadError) throw uploadError;
   const { data, error } = await client.from('trade_attachments').insert({
     user_id: userId, trade_id: tradeId, storage_path: path, file_name: file.name,
-    content_type: file.type, file_size_bytes: file.size, role: metadata.role || 'annotated',
+    content_type: file.type, file_size_bytes: file.size, role: metadata.role || 'general',
     caption: metadata.caption || null, sort_order: metadata.sort_order ?? 0,
   }).select('*').single();
   if (error) { await client.storage.from(bucket).remove([path]); throw error; }
