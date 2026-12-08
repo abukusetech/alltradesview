@@ -14,6 +14,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_snapshots: {
+        Row: {
+          balance: number
+          equity: number
+          id: string
+          notes: string | null
+          recorded_at: string
+          snapshot_date: string
+          trading_account_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance: number
+          equity: number
+          id?: string
+          notes?: string | null
+          recorded_at?: string
+          snapshot_date: string
+          trading_account_id: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          equity?: number
+          id?: string
+          notes?: string | null
+          recorded_at?: string
+          snapshot_date?: string
+          trading_account_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_snapshots_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "account_snapshots_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity_events: {
         Row: {
           created_at: string
@@ -130,6 +179,64 @@ export type Database = {
           },
         ]
       }
+      daily_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          mistakes: string | null
+          notes: string | null
+          plan_for_tomorrow: string | null
+          psychology_state: string | null
+          review_date: string
+          trading_account_id: string
+          updated_at: string
+          user_id: string
+          what_went_well: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mistakes?: string | null
+          notes?: string | null
+          plan_for_tomorrow?: string | null
+          psychology_state?: string | null
+          review_date: string
+          trading_account_id: string
+          updated_at?: string
+          user_id: string
+          what_went_well?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mistakes?: string | null
+          notes?: string | null
+          plan_for_tomorrow?: string | null
+          psychology_state?: string | null
+          review_date?: string
+          trading_account_id?: string
+          updated_at?: string
+          user_id?: string
+          what_went_well?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_reviews_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "daily_reviews_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financial_transactions: {
         Row: {
           amount: number
@@ -218,11 +325,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "journals_owned_trade_fk"
-            columns: ["trade_id", "user_id"]
+            foreignKeyName: "journals_owned_environment_trade_fk"
+            columns: ["trade_id", "user_id", "environment"]
             isOneToOne: false
             referencedRelation: "trades"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
           },
         ]
       }
@@ -314,86 +421,103 @@ export type Database = {
       prop_firm_accounts: {
         Row: {
           account_size: number
+          consistency_basis: string
+          consistency_rule_percent: number | null
           created_at: string
           currency: string
           daily_loss_limit: number | null
-          drawdown_type: string
+          daily_loss_limit_type: string
           drawdown_basis: string
-          consistency_rule_percent: number | null
-          max_daily_profit_percent: number | null
-          min_trading_days: number | null
-          max_trading_days: number | null
+          drawdown_type: string
           end_date: string | null
           firm_name: string
           id: string
+          max_daily_profit_percent: number | null
           max_loss_limit: number | null
+          max_loss_limit_type: string
+          max_trading_days: number | null
+          min_trading_days: number | null
           notes: string | null
           phase: string | null
           profit_target: number | null
           program_name: string | null
           start_date: string | null
-          trading_account_environment: Database['public']['Enums']['trading_environment']
+          trading_account_environment: Database["public"]["Enums"]["trading_environment"]
           trading_account_id: string | null
+          trailing_drawdown_amount: number | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           account_size: number
+          consistency_basis?: string
+          consistency_rule_percent?: number | null
           created_at?: string
           currency?: string
           daily_loss_limit?: number | null
-          drawdown_type?: string
+          daily_loss_limit_type?: string
           drawdown_basis?: string
-          consistency_rule_percent?: number | null
-          max_daily_profit_percent?: number | null
-          min_trading_days?: number | null
-          max_trading_days?: number | null
+          drawdown_type?: string
           end_date?: string | null
           firm_name: string
           id?: string
+          max_daily_profit_percent?: number | null
           max_loss_limit?: number | null
+          max_loss_limit_type?: string
+          max_trading_days?: number | null
+          min_trading_days?: number | null
           notes?: string | null
           phase?: string | null
           profit_target?: number | null
           program_name?: string | null
           start_date?: string | null
-          trading_account_environment?: Database['public']['Enums']['trading_environment']
+          trading_account_environment?: Database["public"]["Enums"]["trading_environment"]
           trading_account_id?: string | null
+          trailing_drawdown_amount?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
           account_size?: number
+          consistency_basis?: string
+          consistency_rule_percent?: number | null
           created_at?: string
           currency?: string
           daily_loss_limit?: number | null
-          drawdown_type?: string
+          daily_loss_limit_type?: string
           drawdown_basis?: string
-          consistency_rule_percent?: number | null
-          max_daily_profit_percent?: number | null
-          min_trading_days?: number | null
-          max_trading_days?: number | null
+          drawdown_type?: string
           end_date?: string | null
           firm_name?: string
           id?: string
+          max_daily_profit_percent?: number | null
           max_loss_limit?: number | null
+          max_loss_limit_type?: string
+          max_trading_days?: number | null
+          min_trading_days?: number | null
           notes?: string | null
           phase?: string | null
           profit_target?: number | null
           program_name?: string | null
           start_date?: string | null
+          trading_account_environment?: Database["public"]["Enums"]["trading_environment"]
           trading_account_id?: string | null
+          trailing_drawdown_amount?: number | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "prop_firm_account_owned_account_fk"
-            columns: ["trading_account_id", "user_id"]
+            foreignKeyName: "prop_firm_account_owned_prop_account_fk"
+            columns: [
+              "trading_account_id",
+              "user_id",
+              "trading_account_environment",
+            ]
             isOneToOne: false
             referencedRelation: "trading_accounts"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
           },
         ]
       }
@@ -508,6 +632,61 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "prop_firm_accounts"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      psychology_logs: {
+        Row: {
+          confidence_score: number | null
+          created_at: string
+          discipline_score: number | null
+          emotion: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id: string
+          log_date: string
+          notes: string | null
+          trading_account_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confidence_score?: number | null
+          created_at?: string
+          discipline_score?: number | null
+          emotion: string
+          environment: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          log_date?: string
+          notes?: string | null
+          trading_account_id?: string | null
+          user_id: string
+        }
+        Update: {
+          confidence_score?: number | null
+          created_at?: string
+          discipline_score?: number | null
+          emotion?: string
+          environment?: Database["public"]["Enums"]["trading_environment"]
+          id?: string
+          log_date?: string
+          notes?: string | null
+          trading_account_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "psychology_logs_owned_account_fk"
+            columns: ["trading_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "psychology_logs_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -667,35 +846,44 @@ export type Database = {
       }
       trade_attachments: {
         Row: {
+          caption: string | null
           content_type: string | null
           created_at: string
           file_name: string
           file_size_bytes: number | null
           id: string
           journal_id: string | null
+          role: string | null
+          sort_order: number | null
           storage_path: string
           trade_id: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          caption?: string | null
           content_type?: string | null
           created_at?: string
           file_name: string
           file_size_bytes?: number | null
           id?: string
           journal_id?: string | null
+          role?: string | null
+          sort_order?: number | null
           storage_path: string
           trade_id?: string | null
           user_id: string
         }
         Update: {
+          caption?: string | null
           content_type?: string | null
           created_at?: string
           file_name?: string
           file_size_bytes?: number | null
           id?: string
           journal_id?: string | null
+          role?: string | null
+          sort_order?: number | null
           storage_path?: string
           trade_id?: string | null
           user_id?: string
@@ -719,22 +907,16 @@ export type Database = {
       }
       trades: {
         Row: {
-          closed_at: string | null
           account_balance_after: number | null
+          trade_context: Json
           after_chart_url: string | null
           before_chart_url: string | null
-          duration_hours: number | null
-          emotion_tag: string | null
-          net_pips: number | null
-          outcome: string | null
-          plan_followed: boolean | null
-          planned_rr: number | null
-          realized_r: number | null
-          review_notes: string | null
-          risk_pips: number | null
+          closed_at: string | null
           commission: number
           created_at: string
           direction: Database["public"]["Enums"]["trade_direction"]
+          duration_hours: number | null
+          emotion_tag: string | null
           entry_price: number
           environment: Database["public"]["Enums"]["trading_environment"]
           exit_price: number | null
@@ -742,12 +924,19 @@ export type Database = {
           id: string
           lessons_learned: string | null
           mistakes: string[]
+          net_pips: number | null
           net_pnl: number | null
           notes: string | null
           opened_at: string
+          outcome: string | null
+          plan_followed: boolean | null
+          planned_rr: number | null
           r_multiple: number | null
+          realized_r: number | null
+          review_notes: string | null
           risk_amount: number | null
           risk_percent: number | null
+          risk_pips: number | null
           session_name: string | null
           setup_name: string | null
           status: Database["public"]["Enums"]["trade_status"]
@@ -764,22 +953,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          closed_at?: string | null
           account_balance_after?: number | null
+          trade_context?: Json
           after_chart_url?: string | null
           before_chart_url?: string | null
-          duration_hours?: number | null
-          emotion_tag?: string | null
-          net_pips?: number | null
-          outcome?: string | null
-          plan_followed?: boolean | null
-          planned_rr?: number | null
-          realized_r?: number | null
-          review_notes?: string | null
-          risk_pips?: number | null
+          closed_at?: string | null
           commission?: number
           created_at?: string
           direction: Database["public"]["Enums"]["trade_direction"]
+          duration_hours?: number | null
+          emotion_tag?: string | null
           entry_price: number
           environment: Database["public"]["Enums"]["trading_environment"]
           exit_price?: number | null
@@ -787,12 +970,19 @@ export type Database = {
           id?: string
           lessons_learned?: string | null
           mistakes?: string[]
+          net_pips?: number | null
           net_pnl?: number | null
           notes?: string | null
           opened_at: string
+          outcome?: string | null
+          plan_followed?: boolean | null
+          planned_rr?: number | null
           r_multiple?: number | null
+          realized_r?: number | null
+          review_notes?: string | null
           risk_amount?: number | null
           risk_percent?: number | null
+          risk_pips?: number | null
           session_name?: string | null
           setup_name?: string | null
           status?: Database["public"]["Enums"]["trade_status"]
@@ -808,22 +998,16 @@ export type Database = {
           volume_lots: number
         }
         Update: {
-          closed_at?: string | null
           account_balance_after?: number | null
+          trade_context?: Json
           after_chart_url?: string | null
           before_chart_url?: string | null
-          duration_hours?: number | null
-          emotion_tag?: string | null
-          net_pips?: number | null
-          outcome?: string | null
-          plan_followed?: boolean | null
-          planned_rr?: number | null
-          realized_r?: number | null
-          review_notes?: string | null
-          risk_pips?: number | null
+          closed_at?: string | null
           commission?: number
           created_at?: string
           direction?: Database["public"]["Enums"]["trade_direction"]
+          duration_hours?: number | null
+          emotion_tag?: string | null
           entry_price?: number
           environment?: Database["public"]["Enums"]["trading_environment"]
           exit_price?: number | null
@@ -831,12 +1015,19 @@ export type Database = {
           id?: string
           lessons_learned?: string | null
           mistakes?: string[]
+          net_pips?: number | null
           net_pnl?: number | null
           notes?: string | null
           opened_at?: string
+          outcome?: string | null
+          plan_followed?: boolean | null
+          planned_rr?: number | null
           r_multiple?: number | null
+          realized_r?: number | null
+          review_notes?: string | null
           risk_amount?: number | null
           risk_percent?: number | null
+          risk_pips?: number | null
           session_name?: string | null
           setup_name?: string | null
           status?: Database["public"]["Enums"]["trade_status"]
@@ -853,11 +1044,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "trades_owned_account_fk"
-            columns: ["trading_account_id", "user_id"]
+            foreignKeyName: "trades_owned_environment_account_fk"
+            columns: ["trading_account_id", "user_id", "environment"]
             isOneToOne: false
             referencedRelation: "trading_accounts"
-            referencedColumns: ["id", "user_id"]
+            referencedColumns: ["id", "user_id", "environment"]
+          },
+          {
+            foreignKeyName: "trades_owned_environment_workspace_fk"
+            columns: ["testing_workspace_id", "user_id", "environment"]
+            isOneToOne: false
+            referencedRelation: "testing_workspaces"
+            referencedColumns: ["id", "user_id", "environment"]
           },
           {
             foreignKeyName: "trades_owned_strategy_fk"
@@ -865,13 +1063,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trading_strategies"
             referencedColumns: ["id", "user_id", "environment"]
-          },
-          {
-            foreignKeyName: "trades_owned_workspace_fk"
-            columns: ["testing_workspace_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "testing_workspaces"
-            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -967,6 +1158,48 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      trading_journal_psychology: {
+        Row: {
+          created_at: string
+          id: string
+          journal_date: string
+          notes: string | null
+          psychology_state: string | null
+          trading_account_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          journal_date: string
+          notes?: string | null
+          psychology_state?: string | null
+          trading_account_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          journal_date?: string
+          notes?: string | null
+          psychology_state?: string | null
+          trading_account_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trading_journal_psychology_trading_account_id_fkey"
+            columns: ["trading_account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       trading_strategies: {
         Row: {
@@ -1072,7 +1305,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_trading_account_records: {
+        Args: { p_account_id: string; p_user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "member"

@@ -9,14 +9,16 @@ type Transaction = { id:string; transaction_type:string; amount:number; currency
 type Payout = { id:string; amount:number; currency:string; status:string; requested_at:string; paid_at:string|null; prop_firm_account_id:string|null };
 type Firm = { id:string; firm_name:string; currency:string; account_size:number };
 type Goal = { id:string; title:string; metric:string; target_value:number; is_completed:boolean; ends_on:string|null };
-type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string; strategies:{id:string;name:string}[] };
+type Props = { page:string; environment:string; trades:Trade[]; accounts:Account[]; workspaces:Workspace[]; transactions:Transaction[]; payouts:Payout[]; firms:Firm[]; goals:Goal[]; currency:string; scopeId:string; timezone:string; strategies:{id:string;name:string}[] };
 
 const cash = (n:number,c:string) => new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
 const Panel = ({title,children}:{title:string;children:ReactNode}) => <section className="panel"><div className="panel-header"><div><h2>{title}</h2></div></div>{children}</section>;
 const Empty = ({message}:{message:string}) => <div className="table-empty"><b>No records to display</b><p>{message}</p></div>;
 
 export default function AdvancedModules(p:Props) {
- const [calendarMonth,setCalendarMonth] = useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const dayKey=useMemo(()=>(stamp:string)=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp));}catch{return new Date(stamp).toISOString().slice(0,10);}},[p.timezone]);
+ const [calendarMonth,setCalendarMonth] = useState(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);return new Date(year,month-1,1);});
+ useEffect(()=>{const [year,month]=dayKey(new Date().toISOString()).split('-').map(Number);setCalendarMonth(current=>current.getFullYear()===year&&current.getMonth()===month-1?current:new Date(year,month-1,1));},[dayKey]);
  const selectedTrades = p.trades.filter(t=>(p.environment==='personal'||p.environment==='prop_firm')?t.trading_account_id===p.scopeId:t.testing_workspace_id===p.scopeId);
  const [lotSize,setLotSize] = useState('');
  const [pipValue,setPipValue] = useState('');
@@ -27,7 +29,7 @@ export default function AdvancedModules(p:Props) {
  const pipResult = Number(lotSize)>0 && Number(pipValue)>0 && Number(pipCount)>=0 ? Number(lotSize)*Number(pipValue)*Number(pipCount) : null;
  const closed = selectedTrades.filter(t=>t.status==='closed' && t.net_pnl!==null);
  const strategyRows = p.strategies.map(strategy=>{const rows=closed.filter(t=>t.strategy_id===strategy.id);const pnl=rows.reduce((sum,t)=>sum+(t.net_pnl||0),0);const wins=rows.filter(t=>(t.net_pnl||0)>0).length;return {strategy,rows,pnl,wins};}).filter(x=>x.rows.length).sort((x,y)=>y.pnl-x.pnl);
- const sessionRows = [...selectedTrades.reduce((map,t)=>{const key=t.session_name?.trim()||'Unspecified';const row=map.get(key)||{name:key,trades:0,wins:0,pnl:0};row.trades++;if(t.status==='closed'&&(t.net_pnl||0)>0)row.wins++;if(t.status==='closed')row.pnl+=t.net_pnl||0;map.set(key,row);return map;},new Map<string,{name:string;trades:number;wins:number;pnl:number}>()).values()].sort((x,y)=>y.pnl-x.pnl);
+ const sessionRows = [...closed.reduce((map,t)=>{const key=t.session_name?.trim()||'Unspecified';const row=map.get(key)||{name:key,trades:0,wins:0,pnl:0};row.trades++;if((t.net_pnl||0)>0)row.wins++;row.pnl+=t.net_pnl||0;map.set(key,row);return map;},new Map<string,{name:string;trades:number;wins:number;pnl:number}>()).values()].sort((x,y)=>y.pnl-x.pnl);
  const mistakeRows = [...closed.reduce((map,t)=>{(t.mistakes||[]).forEach(m=>{const key=m.trim();if(!key)return;const row=map.get(key)||{name:key,count:0,pnl:0};row.count++;row.pnl+=t.net_pnl||0;map.set(key,row);});return map;},new Map<string,{name:string;count:number;pnl:number}>()).values()].sort((x,y)=>y.count-x.count);
 
  const open = selectedTrades.filter(t=>t.status==='open');
@@ -40,33 +42,33 @@ export default function AdvancedModules(p:Props) {
  const pf = grossLoss ? grossWin/grossLoss : null;
  const averageR = closed.filter(t=>t.r_multiple!==null).length ? closed.reduce((s,t)=>s+(t.r_multiple||0),0)/closed.filter(t=>t.r_multiple!==null).length : null;
  const currency = p.currency || 'USD';
- const scopedTransactions = p.transactions.filter(tx=>tx.trading_account_id===p.scopeId);
+ const scopedTransactions = p.transactions.filter(tx=>tx.trading_account_id===p.scopeId&&tx.currency===currency);
  const monthRows = useMemo(()=>{
   const map = new Map<string,{income:number;expense:number;count:number}>();
-  scopedTransactions.forEach(tx=>{const key=tx.occurred_at.slice(0,7);const row=map.get(key)||{income:0,expense:0,count:0};const positive=['deposit','income','payout'].includes(tx.transaction_type);if(positive)row.income+=tx.amount;else row.expense+=tx.amount;row.count++;map.set(key,row);});
+  scopedTransactions.forEach(tx=>{const key=dayKey(tx.occurred_at).slice(0,7);const row=map.get(key)||{income:0,expense:0,count:0};const positive=['deposit','income','payout'].includes(tx.transaction_type);if(positive)row.income+=tx.amount;else row.expense+=tx.amount;row.count++;map.set(key,row);});
   return [...map.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
- },[scopedTransactions]);
+ },[scopedTransactions,dayKey]);
  const payoutsInCurrency = p.payouts.filter(x=>x.currency===currency);
  const payoutTotals = payoutsInCurrency.reduce((a,x)=>{a[x.status]=(a[x.status]||0)+x.amount;return a;},{} as Record<string,number>);
  const byAccount = p.accounts.map(a=>{const rows=p.trades.filter(t=>t.trading_account_id===a.id&&t.status==='closed'&&t.net_pnl!==null);return {account:a,rows,pnl:rows.reduce((s,t)=>s+(t.net_pnl||0),0),wins:rows.filter(t=>(t.net_pnl||0)>0).length};});
- const curve = closed.slice().reverse().reduce((arr,t)=>{arr.push((arr[arr.length-1]||0)+(t.net_pnl||0));return arr;},[] as number[]);
+ const curve = closed.slice().sort((a,b)=>new Date(a.closed_at||a.opened_at).getTime()-new Date(b.closed_at||b.opened_at).getTime()).reduce((arr,t)=>{arr.push((arr[arr.length-1]||0)+(t.net_pnl||0));return arr;},[] as number[]);
  const points = curve.map((v,i)=>`${curve.length<2?0:i/(curve.length-1)*100},${50-v/(Math.max(1,...curve.map(Math.abs)))*42}`).join(' ');
  const periodRows = useMemo(()=>{
   const grouped=new Map<string,{trades:number;wins:number;losses:number;pnl:number}>();
   closed.forEach(t=>{
-   const d=new Date(t.opened_at);let key='';
-   if(p.page==='Daily performance')key=d.toISOString().slice(0,10);
-   else if(p.page==='Weekly performance'){const day=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));key=day.toISOString().slice(0,10);}
-   else if(p.page==='Monthly performance')key=d.toISOString().slice(0,7);
-   else key=String(d.getUTCFullYear());
+   const dateKey=dayKey(t.closed_at||t.opened_at);let key='';
+   if(p.page==='Daily performance')key=dateKey;
+   else if(p.page==='Weekly performance'){const [year,month,day]=dateKey.split('-').map(Number);const weekStart=new Date(Date.UTC(year,month-1,day));weekStart.setUTCDate(weekStart.getUTCDate()-((weekStart.getUTCDay()+6)%7));key=weekStart.toISOString().slice(0,10);}
+   else if(p.page==='Monthly performance')key=dateKey.slice(0,7);
+   else key=dateKey.slice(0,4);
    const row=grouped.get(key)||{trades:0,wins:0,losses:0,pnl:0};
    row.trades++;row.pnl+=t.net_pnl||0;if((t.net_pnl||0)>0)row.wins++;if((t.net_pnl||0)<0)row.losses++;grouped.set(key,row);
   });
   return [...grouped.entries()].sort((x,y)=>y[0].localeCompare(x[0]));
- },[closed,p.page]);
+ },[closed,p.page,dayKey]);
  const drawdownRows = useMemo(()=>{
   let peak=0,equity=0,maxDrawdown=0;
-  return closed.slice().reverse().map(t=>{equity+=t.net_pnl||0;peak=Math.max(peak,equity);const dd=peak-equity;maxDrawdown=Math.max(maxDrawdown,dd);return {id:t.id,date:t.opened_at,symbol:t.symbol,equity,drawdown:dd};});
+  return closed.slice().sort((a,b)=>new Date(a.closed_at||a.opened_at).getTime()-new Date(b.closed_at||b.opened_at).getTime()).map(t=>{equity+=t.net_pnl||0;peak=Math.max(peak,equity);const dd=peak-equity;maxDrawdown=Math.max(maxDrawdown,dd);return {id:t.id,date:t.closed_at||t.opened_at,symbol:t.symbol,equity,drawdown:dd};});
  },[closed]);
  const title = p.page==='Backtesting'?'Backtesting workspace':p.page==='Forward testing'?'Forward testing workspace':p.page;
  return <div className="advanced-module">
@@ -76,7 +78,7 @@ export default function AdvancedModules(p:Props) {
    const first=new Date(year,month,1);const mondayOffset=(first.getDay()+6)%7;
    const gridStart=new Date(year,month,1-mondayOffset);
    const weekRows=Array.from({length:6},(_,week)=>{
-    const days=Array.from({length:5},(_,day)=>{const date=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+week*7+day);const key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');const records=closed.filter(t=>{const stamp=t.closed_at||t.opened_at;const d=new Date(stamp);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')===key;});return {date,key,records,pnl:records.reduce((sum,t)=>sum+(t.net_pnl||0),0)};});
+    const days=Array.from({length:5},(_,day)=>{const date=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+week*7+day);const key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');const records=closed.filter(t=>dayKey(t.closed_at||t.opened_at)===key);return {date,key,records,pnl:records.reduce((sum,t)=>sum+(t.net_pnl||0),0)};});
     const trades=days.flatMap(d=>d.records);return {days,trades,pnl:trades.reduce((sum,t)=>sum+(t.net_pnl||0),0),inMonth:days.some(d=>d.date.getMonth()===month)};
    }).filter(w=>w.inMonth);
    const monthTrades=weekRows.flatMap(w=>w.days.filter(d=>d.date.getMonth()===month&&d.date.getFullYear()===year).flatMap(d=>d.records));const monthPnl=monthTrades.reduce((sum,t)=>sum+(t.net_pnl||0),0);

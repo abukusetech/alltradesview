@@ -13,6 +13,11 @@ React 19, TypeScript, Vite, Supabase Auth/Postgres/RLS/Storage/Edge Functions an
 - Trade journal entries with mindset, confidence, discipline and reflection fields.
 - Performance metrics calculated from recorded closed trades and scoped to one selected account or testing workspace to avoid mixing account currencies.
 - Prop firm account records, rule management, challenge phases and payout tracking with status updates.
+- Dedicated timezone-aware Daily Analysis with close-to-close account path, trade-level daily statistics and persistent account/date reviews.
+- Private multi-image trade screenshot uploads and a journal gallery linked to individual trade records.
+- Account-specific Prop Firm protection centre for daily loss, static/trailing drawdown, recorded open risk, Instant payout-cycle consistency, daily profit caps, challenge profit targets and trading-day requirements.
+- Timestamped balance/equity snapshots with historical high-water-mark calculations and stale-equity warnings.
+- Complete paginated loading of trade and financial transaction history for account-level reports and calculations.
 - Environment-specific trading strategies linked to trades through owner- and environment-safe foreign keys.
 - Automatic creation of a default personal trading account after successful registration.
 - Account-linked deposits, withdrawals, fees, commissions and other financial records.
@@ -39,3 +44,12 @@ Primary #341C67, secondary #472F5B, light #C4AEF4, accent #DCCE40. Final visual 
 
 ## Remaining launch work
 Admin console screens and role-based administrative workflows, subscription/billing integration, full CRUD for remaining modules, additional integration and end-to-end user-isolation tests, analytics, sitemap generation after the production domain is known, and final legal review remain before production launch. A production domain is required before generating a valid sitemap.
+
+
+## Trading workspace modules and database setup
+
+The feature branch adds dedicated Trade Gallery, Trading Psychology, Trading Goals, Portfolio and Advanced Reports pages, an extracted Prop Firm Risk Panel, timezone-safe trading helpers, CSV exports, and account-scoped snapshot/journal services.
+
+Before testing the new database-backed pages against Supabase, apply the additive migrations in `supabase/migrations` in timestamp order. The account deletion workflow also requires deploying the `delete-trading-account` Edge Function and its database RPC migration. These changes are source-controlled only; no production deployment is performed by this branch update.
+
+Trading-account deletion uses the signed-in session and a final in-app Delete button; no typed confirmation word or extra password prompt is required. It removes linked private screenshots and certificates, trade-linked journals, trades, financial records, snapshots, daily reviews, psychology logs, linked Prop Firm records, and the trading account.
