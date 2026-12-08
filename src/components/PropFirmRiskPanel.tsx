@@ -47,7 +47,8 @@ export default function PropFirmRiskPanel({firm,challenge,trades,payouts,balance
  const latestSnapshot=snapshots[snapshots.length-1];
  const snapshotAgeHours=latestSnapshot?Math.max(0,(Date.now()-new Date(latestSnapshot.recorded_at).getTime())/3600000):null;
  const equitySnapshotNeedsUpdate=firm?.drawdown_basis==='equity'&&(!latestSnapshot||snapshotAgeHours===null||snapshotAgeHours>24);
- // Use the lower of the latest recorded equity and the estimated account balance. The balance includes recorded closed P&L, so a stale snapshot cannot hide a realised loss; the lower value is conservative when live broker equity is unavailable.\n const currentRuleValue=firm?.drawdown_basis==='equity'?Math.min(Number(latestSnapshot?.equity??balance),Number(balance)):Number(balance);
+ // Use the lower of the latest recorded equity and the estimated account balance. The balance includes recorded closed P&L, so a stale snapshot cannot hide a realised loss; the lower value is conservative when live broker equity is unavailable.
+ const currentRuleValue=firm?.drawdown_basis==='equity'?Math.min(Number(latestSnapshot?.equity??balance),Number(balance)):Number(balance);
  const highWatermark=snapshots.reduce((peak,snapshot)=>Math.max(peak,firm?.drawdown_basis==='equity'?Number(snapshot.equity):Number(snapshot.balance)),Math.max(accountSize,firm?.drawdown_basis==='equity'?accountSize:balance));
  const drawdownReference=firm?.drawdown_type==='trailing'?highWatermark:accountSize;
  const todayKey=dayKey(new Date());
@@ -70,7 +71,8 @@ export default function PropFirmRiskPanel({firm,challenge,trades,payouts,balance
  const challengeDaysStatus=challengeProgress.maximumDaysExceeded||(challengeProgress.maximumTradingDays!==null&&challengeProgress.tradingDays>=challengeProgress.maximumTradingDays&&challengeProgress.minimumDaysMet===false)?'DANGER':challengeProgress.minimumDaysMet===false?'CAUTION':'GOOD';
  const dailyProfitCap=calculateDailyProfitCap(dailyNet,accountSize,firm?.max_daily_profit_percent);
  const dailyProfitCapStatus=dailyProfitCap.usagePercent===null?'SET LIMIT':dailyProfitCap.exceeded?'DANGER':dailyProfitCap.usagePercent>=80?'CAUTION':'GOOD';
- // Do not let a same-day snapshot mask realised losses recorded by closed trades. Use whichever source shows the greater loss.\n const dailyLoss=Math.max(dailyReference===null?0:Math.max(0,dailyReference-currentRuleValue),Math.max(0,-dailyNet));
+ // Do not let a same-day snapshot mask realised losses recorded by closed trades. Use whichever source shows the greater loss.
+ const dailyLoss=Math.max(dailyReference===null?0:Math.max(0,dailyReference-currentRuleValue),Math.max(0,-dailyNet));
  const openRisk=trades.filter(trade=>trade.status==='open').reduce((sum,trade)=>sum+Math.max(0,Number(trade.risk_amount||0)),0);
  const dailyLimitBase=dailyReference??accountSize;
  const dailyLimit=dailyLimitPercent===null?null:dailyLimitBase*dailyLimitPercent/100;
