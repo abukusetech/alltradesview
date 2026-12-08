@@ -52,4 +52,4 @@ The feature branch adds dedicated Trade Gallery, Trading Psychology, Trading Goa
 
 Before testing the new database-backed pages against Supabase, apply the additive migrations in `supabase/migrations` in timestamp order. The account deletion workflow also requires deploying the `delete-trading-account` Edge Function and its database RPC migration. These changes are source-controlled only; no production deployment is performed by this branch update.
 
-Trading-account deletion requires recent password reauthentication and the exact `DELETE` confirmation. It removes linked private screenshots and certificates, trade-linked journals, trades, financial records, snapshots, daily reviews, psychology logs, linked Prop Firm records, and the trading account.
+Trading-account deletion uses the signed-in session and a final in-app Delete button; no typed confirmation word or extra password prompt is required. It removes linked private screenshots and certificates, trade-linked journals, trades, financial records, snapshots, daily reviews, psychology logs, linked Prop Firm records, and the trading account.

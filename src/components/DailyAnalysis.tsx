@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Activity, CalendarDays, ShieldCheck, Target } from 'lucide-react';
+import { Activity, CalendarDays, ChartNoAxesCombined, ShieldCheck, Target } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Trade = {
   id: string; symbol: string; direction: string; status: string;
-  opened_at: string; closed_at?: string | null; net_pnl: number | null;
+  opened_at: string; closed_at?: string | null; net_pnl: number | null; volume_lots: number;
   risk_amount?: number | null; risk_percent?: number | null;
   setup_name?: string | null; session_name?: string | null;
   plan_followed?: boolean | null; emotion_tag?: string | null; mistakes?: string[];
@@ -60,9 +60,13 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
     const bestTrade = dayTrades.reduce<Trade | null>((best, trade) => !best || Number(trade.net_pnl || 0) > Number(best.net_pnl || 0) ? trade : best, null);
     const worstTrade = dayTrades.reduce<Trade | null>((worst, trade) => !worst || Number(trade.net_pnl || 0) < Number(worst.net_pnl || 0) ? trade : worst, null);
     const riskValues = dayTrades.map(t => t.risk_amount).filter((v): v is number => v !== null && v !== undefined);
+    const grossProfit = dayTrades.filter(t => Number(t.net_pnl || 0) > 0).reduce((sum,t) => sum + Number(t.net_pnl || 0), 0);
+    const grossLoss = Math.abs(dayTrades.filter(t => Number(t.net_pnl || 0) < 0).reduce((sum,t) => sum + Number(t.net_pnl || 0), 0));
+    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? null : 0;
+    const volumeLots = dayTrades.reduce((sum,t) => sum + Number(t.volume_lots || 0), 0);
     const followed = dayTrades.filter(t => t.plan_followed !== null && t.plan_followed !== undefined);
     const adherence = followed.length ? followed.filter(t => t.plan_followed).length / followed.length * 100 : null;
-    return { pnl, wins, losses, breakeven, winRate: dayTrades.length ? wins / dayTrades.length * 100 : null, startEquity: startingBalance + prior, endEquity: equity, maxDrawdown, path, bestTrade, worstTrade, riskTotal: riskValues.reduce((sum, value) => sum + value, 0), adherence };
+    return { pnl, wins, losses, breakeven, winRate: dayTrades.length ? wins / dayTrades.length * 100 : null, startEquity: startingBalance + prior, endEquity: equity, maxDrawdown, path, bestTrade, worstTrade, riskTotal: riskValues.reduce((sum, value) => sum + value, 0), profitFactor, volumeLots, adherence };
   }, [dayTrades, closed, date, startingBalance, timezone]);
 
   useEffect(() => {
@@ -118,6 +122,8 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
       <Metric label="Net daily P&L" value={cash(stats.pnl, currency)} detail={`${dayTrades.length} closed trades`} icon={<Activity/>}/>
       <Metric label="Win rate" value={stats.winRate === null ? '—' : stats.winRate.toFixed(1) + '%'} detail={`${stats.wins} wins · ${stats.losses} losses · ${stats.breakeven} breakeven`} icon={<Target/>}/>
       <Metric label="Maximum recorded drawdown" value={cash(stats.maxDrawdown, currency)} detail="Peak-to-trough across recorded trade closes" icon={<ShieldCheck/>}/>
+      <Metric label="Profit factor" value={stats.profitFactor === null ? '∞' : stats.profitFactor.toFixed(2)} detail="Gross profit divided by absolute gross loss" icon={<ChartNoAxesCombined/>}/>
+      <Metric label="Volume" value={stats.volumeLots.toFixed(2)+' lots'} detail="Total closed volume for this day" icon={<Activity/>}/>
       <Metric label="Plan adherence" value={stats.adherence === null ? '—' : stats.adherence.toFixed(1) + '%'} detail="Trades with an execution-plan response" icon={<CalendarDays/>}/>
     </div>
     <section className="panel">

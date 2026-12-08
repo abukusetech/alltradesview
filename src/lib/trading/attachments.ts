@@ -4,7 +4,7 @@ export type AttachmentRole = 'before' | 'during' | 'after' | 'general';
 export type TradeAttachment = Database['public']['Tables']['trade_attachments']['Row'] & { signed_url?: string };
 const bucket = 'alltradesview-private';
 export async function uploadTradeAttachment(client: SupabaseClient<Database>, userId: string, tradeId: string, file: File, metadata: { role?: AttachmentRole; caption?: string | null; sort_order?: number }) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Only JPG, PNG and WebP screenshots are supported.');
+  if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) throw new Error('Only JPG, PNG, WebP and PDF attachments are supported.');
   if (file.size > 10 * 1024 * 1024) throw new Error('Each screenshot must be 10 MB or smaller.');
   const path = userId + '/trades/' + tradeId + '/' + crypto.randomUUID() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
   const { error: uploadError } = await client.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
