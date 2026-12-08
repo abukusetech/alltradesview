@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, CalendarDays, ChartNoAxesCombined, ShieldCheck, Target } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import type { TradeAttachment } from '../lib/trading/attachments';
 
 type Trade = {
   id: string; symbol: string; direction: string; status: string;
@@ -12,7 +13,7 @@ type Trade = {
 };
 type Review = { id: string; what_went_well: string | null; mistakes: string | null; psychology_state: string | null };
 type Props = {
-  trades: Trade[]; accountId: string; accountName: string; currency: string;
+  trades: Trade[]; attachments: TradeAttachment[]; accountId: string; accountName: string; currency: string;
   startingBalance: number; timezone: string; userId: string;
 };
 
@@ -26,7 +27,7 @@ const localDateKey = (stamp: string, timezone: string) => {
   }
 };
 
-export default function DailyAnalysis({ trades, accountId, accountName, currency, startingBalance, timezone, userId }: Props) {
+export default function DailyAnalysis({ trades, attachments, accountId, accountName, currency, startingBalance, timezone, userId }: Props) {
   const [date, setDate] = useState(() => localDateKey(new Date().toISOString(), timezone));
   const [review, setReview] = useState<Review | null>(null);
   const [wentWell, setWentWell] = useState('');
@@ -39,6 +40,9 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
   const closed = useMemo(() => trades.filter(t => t.status === 'closed' && t.net_pnl !== null), [trades]);
   const dayTrades = useMemo(() => closed.filter(t => localDateKey(t.closed_at || t.opened_at, timezone) === date)
     .sort((a, b) => new Date(a.closed_at || a.opened_at).getTime() - new Date(b.closed_at || b.opened_at).getTime()), [closed, date, timezone]);
+  const dayTradeIds = useMemo(() => new Set(dayTrades.map(trade => trade.id)), [dayTrades]);
+  const dayImages = useMemo(() => attachments.filter(item => item.trade_id && dayTradeIds.has(item.trade_id) && item.signed_url && item.content_type?.startsWith('image/')).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.created_at.localeCompare(b.created_at)), [attachments, dayTradeIds]);
+
   const stats = useMemo(() => {
     const pnl = dayTrades.reduce((sum, trade) => sum + Number(trade.net_pnl || 0), 0);
     const wins = dayTrades.filter(t => Number(t.net_pnl || 0) > 0).length;
@@ -139,6 +143,16 @@ export default function DailyAnalysis({ trades, accountId, accountName, currency
     <section className="panel">
       <div className="panel-header"><div><h2>Trades for {date}</h2><p>All figures use saved trade records for the selected account.</p></div><b>{dayTrades.length} trades</b></div>
       {dayTrades.length ? <div className="table-wrap"><table><thead><tr><th>Time</th><th>Pair</th><th>Direction</th><th>Session</th><th>Setup</th><th>Net P&L</th><th>Emotion</th><th>Plan</th><th>Mistakes</th></tr></thead><tbody>{dayTrades.map(t=><tr key={t.id}><td>{new Date(t.closed_at || t.opened_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>{t.symbol}</td><td>{t.direction}</td><td>{t.session_name || '—'}</td><td>{t.setup_name || '—'}</td><td>{cash(Number(t.net_pnl || 0), currency)}</td><td>{t.emotion_tag || '—'}</td><td>{t.plan_followed === null || t.plan_followed === undefined ? '—' : t.plan_followed ? 'Followed' : 'Not followed'}</td><td>{(t.mistakes || []).join(', ') || '—'}</td></tr>)}</tbody></table></div> : <div className="table-empty"><b>No trades recorded</b><p>Daily performance will appear here after trades are saved.</p></div>}
+    </section>
+    <section className="panel">
+      <div className="panel-header"><div><h2>Trade images for {date}</h2><p>Chart screenshots attached to trades closed on this selected day.</p></div><b>{dayImages.length} images</b></div>
+      {dayImages.length ? <div className="trade-attachment-gallery">{dayImages.map(item => {
+        const trade = dayTrades.find(candidate => candidate.id === item.trade_id);
+        return <a className="trade-attachment-item" key={item.id} href={item.signed_url} target="_blank" rel="noreferrer">
+          <img src={item.signed_url} alt={item.caption || item.file_name}/>
+          <span>{trade?.symbol || 'Trade'} · {item.caption || item.file_name}</span>
+        </a>;
+      })}</div> : <div className="table-empty"><b>No trade images for this day</b><p>Attach chart screenshots to the day's trades in the trade journal. They will appear here automatically.</p></div>}
     </section>
     <section className="panel">
       <div className="panel-header"><div><h2>Daily review</h2><p>Save a reflection attached to this account and date.</p></div><button className="button button-primary" onClick={() => void saveReview()} disabled={saving || loadingReview}>{saving ? 'Saving…' : loadingReview ? 'Loading review…' : 'Save daily review'}</button></div>
