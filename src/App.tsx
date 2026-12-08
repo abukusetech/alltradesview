@@ -388,7 +388,7 @@ export default function App() {
   const savedTradeId=editingTrade?.id||result.data.id;
   if(exit!==null&&accountId&&(!editingTrade||editingTrade.status!=='closed')){
    const snapshotDate=dateKeyInTimezone(closedAt||new Date(),profile.timezone);
-   const {error:snapshotError}=await supabase.from('account_snapshots').insert({user_id:session.user.id,trading_account_id:accountId,snapshot_date:snapshotDate,balance:Math.max(0,accountBalanceAfter),equity:Math.max(0,accountBalanceAfter),notes:'Automatic trade-close snapshot; equity mirrors realised balance estimate because live floating equity is not connected.'});
+   const {error:snapshotError}=await supabase.from('account_snapshots').upsert({user_id:session.user.id,trading_account_id:accountId,snapshot_date:snapshotDate,balance:Math.max(0,accountBalanceAfter),equity:Math.max(0,accountBalanceAfter),notes:'Automatic trade-close snapshot; equity mirrors realised balance estimate because live floating equity is not connected.'},{onConflict:'trading_account_id,snapshot_date'});
    if(snapshotError)setError('Trade saved, but the automatic account snapshot could not be recorded: '+snapshotError.message);
   }
   const uploadedPaths:string[]=[];
