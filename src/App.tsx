@@ -597,7 +597,7 @@ export default function App() {
   const numeric=(key:string)=>form.get(key)!==null&&String(form.get(key)).trim()!==''?Number(form.get(key)):null;
   const programmeType=String(form.get('phase')||'2-step').trim();
   const selectedPreset=mavenPresets.find(preset=>preset.key===String(form.get('maven_preset')||''));
-  const phaseTargets=selectedPreset?.profitTargets||[numeric('profit_target')??0];
+  const phaseTargets=selectedPreset?.profitTargets??(programmeType==='instant'||programmeType==='funded'?[]:[numeric('profit_target')??0]);
   let savedFirmId=editingPropFirm?.id||'';
   const firstStage=programmeType==='instant'?'Instant funding':programmeType==='funded'?'Funded account':'Step 1';
   const initialChallengeStatus=programmeType==='instant'||programmeType==='funded'?'funded':'not_started';
