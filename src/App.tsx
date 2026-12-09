@@ -186,8 +186,21 @@ export default function App() {
  useEffect(() => {
   if (!supabase) { setLoading(false); return; }
   let active = true;
-  supabase.auth.getSession().then(({data}) => { if(active){setSession(data.session);setLoading(false);} });
-  const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {setSession(next);if(event==='PASSWORD_RECOVERY')setRecoveryMode(true);});
+  let authEventReceived = false;
+  // Subscribe before reading the stored session. A sign-in event can arrive while
+  // getSession() is still pending; never let that older result overwrite it.
+  const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
+   authEventReceived = true;
+   if (!active) return;
+   setSession(next);
+   setLoading(false);
+   if(event==='PASSWORD_RECOVERY')setRecoveryMode(true);
+  });
+  void supabase.auth.getSession().then(({data}) => {
+   if(active&&!authEventReceived){setSession(data.session);setLoading(false);}
+  }).catch(() => {
+   if(active&&!authEventReceived){setSession(null);setLoading(false);}
+  });
   return () => { active=false; subscription.unsubscribe(); };
  },[]);
 
